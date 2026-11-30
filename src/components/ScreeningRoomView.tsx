@@ -81,6 +81,7 @@ interface ScreeningRoomViewProps {
   audioItems: AudioItem[];
   activeAudio: AudioItem | null;
   initialCategoryFilter?: string;
+  resetSearchNonce?: number;
   initialPlaylistIds?: string[];
   initialAutoPlay?: boolean;
   onClearInitialPlaylist?: () => void;
@@ -214,6 +215,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
   audioItems,
   activeAudio,
   initialCategoryFilter = 'all',
+  resetSearchNonce = 0,
   initialPlaylistIds,
   initialAutoPlay = false,
   onClearInitialPlaylist,
@@ -224,6 +226,8 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
 }) => {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(initialCategoryFilter);
   const [searchQuery, setSearchQuery] = useState('');
+  // 僅當使用者實際在「搜尋館藏語音」區塊操作查詢條件時才展開下方查詢結果，進入放映室預設保持未輸入查詢狀態
+  const [hasTopSearchInteraction, setHasTopSearchInteraction] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -511,6 +515,18 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
     }
   }, [initialCategoryFilter]);
 
+  // 當由上方導覽直接點選「放映室」或從「新書上架」點擊播放切換進來時，確保「搜尋館藏語音」保持未輸入查詢狀態
+  useEffect(() => {
+    if (resetSearchNonce > 0) {
+      setSearchQuery('');
+      setShelfSearchTag('');
+      setShelfSearchSpeaker('');
+      setShelfSearchTitle('');
+      setSelectedCategoryId('all');
+      setHasTopSearchInteraction(false);
+    }
+  }, [resetSearchNonce]);
+
   const currentItem = activeAudio || audioItems[0] || null;
 
   // 將 Google Drive 音訊自動解析為手機與電腦瀏覽器 100% 可播放的本地 Blob URL
@@ -703,6 +719,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
   const handleSearchQueryChange = (val: string) => {
     setSearchQuery(val);
     if (val.trim()) {
+      setHasTopSearchInteraction(true);
       if (playlistItemIds.length > 0) {
         setPlaylistItemIds([]);
         setActiveSavedPlaylistId(null);
@@ -714,6 +731,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
   const handleShelfSearchTagChange = (tagVal: string) => {
     setShelfSearchTag(tagVal);
     if (tagVal) {
+      setHasTopSearchInteraction(true);
       if (playlistItemIds.length > 0) {
         setPlaylistItemIds([]);
         setActiveSavedPlaylistId(null);
@@ -725,6 +743,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
   const handleShelfSearchSpeakerChange = (spVal: string) => {
     setShelfSearchSpeaker(spVal);
     if (spVal) {
+      setHasTopSearchInteraction(true);
       if (playlistItemIds.length > 0) {
         setPlaylistItemIds([]);
         setActiveSavedPlaylistId(null);
@@ -2456,7 +2475,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
             <div>
               <h3 className="font-bold font-serif-tc text-sm text-[#2C221E] flex flex-wrap items-center gap-2">
                 <span>搜尋館藏語音</span>
-                {(searchQuery.trim() || selectedCategoryId !== 'all' || shelfSearchTag || shelfSearchSpeaker) && (
+                {(searchQuery.trim() || shelfSearchTag || shelfSearchSpeaker || (hasTopSearchInteraction && selectedCategoryId !== 'all')) && (
                   <span className="text-[11px] px-2 py-0.2 rounded-full bg-[#8B5A2B] text-white font-mono font-medium">
                     找到 {shelfFilteredItems.length} 部
                   </span>
@@ -2469,7 +2488,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
-            {(searchQuery.trim() || selectedCategoryId !== 'all' || shelfSearchTag || shelfSearchSpeaker) && (
+            {(searchQuery.trim() || shelfSearchTag || shelfSearchSpeaker || (hasTopSearchInteraction && selectedCategoryId !== 'all')) && (
               <>
                 <button
                   type="button"
@@ -2500,6 +2519,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
                     setShelfSearchTag('');
                     setShelfSearchSpeaker('');
                     setSelectedCategoryId('all');
+                    setHasTopSearchInteraction(false);
                     setShelfTab('shelf');
                   }}
                   className="text-xs text-[#8B5A2B] hover:text-[#5C3A1B] flex items-center gap-1 font-medium cursor-pointer bg-[#FAF4E8] border border-[#DFCEB4] px-2.5 py-1.5 rounded-lg transition"
@@ -2537,7 +2557,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
           {/* 2. 館藏分類下拉選單查詢 */}
           <div className="relative sm:col-span-6 md:col-span-6 lg:col-span-3">
             <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
-              {categories.find((c) => c.id === selectedCategoryId) ? (
+              {hasTopSearchInteraction && categories.find((c) => c.id === selectedCategoryId) ? (
                 <span style={{ color: categories.find((c) => c.id === selectedCategoryId)!.themeColor }}>
                   {getCategoryIcon(categories.find((c) => c.id === selectedCategoryId)!.icon, 'w-4 h-4')}
                 </span>
@@ -2546,9 +2566,11 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
               )}
             </div>
             <select
-              value={selectedCategoryId}
+              value={hasTopSearchInteraction ? selectedCategoryId : 'all'}
               onChange={(e) => {
-                setSelectedCategoryId(e.target.value);
+                const nextVal = e.target.value;
+                setSelectedCategoryId(nextVal);
+                setHasTopSearchInteraction(nextVal !== 'all' || Boolean(searchQuery.trim() || shelfSearchSpeaker || shelfSearchTag));
                 setShelfTab('shelf');
               }}
               className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-[#D5C5AE] bg-white text-xs md:text-sm text-[#2C221E] focus:outline-none focus:border-[#8B5A2B] shadow-inner cursor-pointer appearance-none truncate font-medium"
@@ -2617,7 +2639,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
         </div>
 
         {/* 檢索結果展示（與「館藏語音快速檢索」相同，於區塊下方即時呈現查詢結果，同時同步顯示於右側「館藏選片書架」） */}
-        {searchQuery.trim() || selectedCategoryId !== 'all' || shelfSearchTag || shelfSearchSpeaker ? (
+        {searchQuery.trim() || shelfSearchTag || shelfSearchSpeaker || (hasTopSearchInteraction && selectedCategoryId !== 'all') ? (
           shelfFilteredItems.length === 0 ? (
             <div className="p-8 text-center rounded-xl bg-[#FAF6EE] border border-dashed border-[#D5C5AE] text-[#7A6855] text-xs space-y-1">
               <p className="font-semibold text-sm text-[#5C3A1B]">

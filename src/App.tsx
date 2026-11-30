@@ -139,6 +139,8 @@ export function App() {
   // 放映室目前選取播放的語音檔與分類篩選
   const [activeAudioForPlayback, setActiveAudioForPlayback] = useState<AudioItem | null>(null);
   const [screeningCategoryFilter, setScreeningCategoryFilter] = useState<string>('all');
+  // 放映室「搜尋館藏語音」重置計數器（直接點選放映室或由新書上架播放時保持未輸入查詢狀態）
+  const [screeningSearchResetNonce, setScreeningSearchResetNonce] = useState<number>(0);
   // 放映室啟動隨機播放時帶入的自訂播放佇列與自動播放標記
   const [screeningInitialPlaylistIds, setScreeningInitialPlaylistIds] = useState<string[]>([]);
   const [screeningInitialAutoPlay, setScreeningInitialAutoPlay] = useState<boolean>(false);
@@ -150,6 +152,9 @@ export function App() {
     setScreeningInitialPlaylistIds(shuffled.map((i) => i.id));
     setScreeningInitialAutoPlay(true);
     setScreeningCategoryFilter(categoryId || 'all');
+    if (!categoryId || categoryId === 'all') {
+      setScreeningSearchResetNonce((n) => n + 1);
+    }
     setActiveTab('screening');
   };
 
@@ -160,6 +165,9 @@ export function App() {
     setScreeningInitialPlaylistIds(items.map((i) => i.id));
     setScreeningInitialAutoPlay(true);
     setScreeningCategoryFilter(categoryId || 'all');
+    if (!categoryId || categoryId === 'all') {
+      setScreeningSearchResetNonce((n) => n + 1);
+    }
     setActiveTab('screening');
   };
 
@@ -693,7 +701,12 @@ export function App() {
             </button>
 
             <button
-              onClick={() => setActiveTab('screening')}
+              onClick={() => {
+                setScreeningCategoryFilter('all');
+                setScreeningInitialPlaylistIds([]);
+                setScreeningSearchResetNonce((n) => n + 1);
+                setActiveTab('screening');
+              }}
               className={`px-3.5 py-2 rounded-lg font-bold font-serif-tc text-base sm:text-lg tracking-wide flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                 activeTab === 'screening'
                   ? 'bg-[#D4A373] text-[#261A13] shadow-sm'
@@ -813,7 +826,12 @@ export function App() {
           <span>總覽</span>
         </button>
         <button
-          onClick={() => setActiveTab('screening')}
+          onClick={() => {
+            setScreeningCategoryFilter('all');
+            setScreeningInitialPlaylistIds([]);
+            setScreeningSearchResetNonce((n) => n + 1);
+            setActiveTab('screening');
+          }}
           className={`flex-1 py-2 px-1 rounded-lg text-sm sm:text-base font-bold font-serif-tc tracking-wider flex items-center justify-center gap-1.5 transition ${
             activeTab === 'screening' ? 'bg-[#D4A373] text-[#261A13]' : 'text-[#E6D7C3]'
           }`}
@@ -892,7 +910,8 @@ export function App() {
               setActiveAudioForPlayback(item);
               setScreeningInitialPlaylistIds([]);
               setScreeningInitialAutoPlay(true);
-              setScreeningCategoryFilter(item.categoryId || 'all');
+              setScreeningCategoryFilter('all');
+              setScreeningSearchResetNonce((n) => n + 1);
               setActiveTab('screening');
             }}
             onSelectForEdit={(item) => {
@@ -930,6 +949,7 @@ export function App() {
             audioItems={visibleAudioItemsForUser}
             activeAudio={activeAudioForPlayback}
             initialCategoryFilter={screeningCategoryFilter}
+            resetSearchNonce={screeningSearchResetNonce}
             initialPlaylistIds={screeningInitialPlaylistIds}
             initialAutoPlay={screeningInitialAutoPlay}
             isGuest={isGuest}
