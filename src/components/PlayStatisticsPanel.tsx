@@ -20,11 +20,13 @@ import {
   Sparkles,
   ChevronDown,
   ChevronUp,
+  Upload,
 } from 'lucide-react';
 import { AudioItem, Category, PlayLogRecord } from '../types';
 import { loadPlayLogs, clearAllPlayLogs } from '../services/playStatsService';
 import { PaginationBar, dateInputToEndMs, dateInputToStartMs } from './PaginationBar';
 import { getCategoryIcon, getCategoryEmoji } from './DashboardView';
+import { getAudioItemCallNumberMap } from '../utils/audioFileUtils';
 
 interface PlayStatisticsPanelProps {
   audioItems: AudioItem[];
@@ -68,6 +70,7 @@ interface DailyPlayedGroup {
 }
 
 type StatSortField = 'totalSeconds' | 'playCount' | 'lastPlayedAt' | 'title';
+type UploadSortField = 'createdAt' | 'title' | 'category' | 'duration';
 
 /** 將秒數格式化為「X 小時 Y 分 Z 秒」 */
 export function formatPlayTime(totalSeconds: number): string {
@@ -116,6 +119,9 @@ export const PlayStatisticsPanel: React.FC<PlayStatisticsPanelProps> = ({
   const [loading, setLoading] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
+  // 統計作業子分頁：'playback' (語音檔播放總時數統計) | 'uploads' (語音檔上架情況)
+  const [activeStatsTab, setActiveStatsTab] = useState<'playback' | 'uploads'>('playback');
+
   const [viewMode, setViewMode] = useState<'list' | 'daily' | 'chart'>('list');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [tagFilter, setTagFilter] = useState('all');
@@ -135,6 +141,21 @@ export const PlayStatisticsPanel: React.FC<PlayStatisticsPanelProps> = ({
   const [collapsedDays, setCollapsedDays] = useState<Record<string, boolean>>({});
   const [dailyPageSize, setDailyPageSize] = useState<number>(10);
   const [dailyPage, setDailyPage] = useState<number>(1);
+
+  // 「語音檔上架情況」分頁狀態（支援清單與圖表切換、日期區間與多條件篩選、排序與分頁）
+  const [uploadViewMode, setUploadViewMode] = useState<'list' | 'chart'>('list');
+  const [uploadChartGranularity, setUploadChartGranularity] = useState<'day' | 'month'>('day');
+  const [uploadCategoryFilter, setUploadCategoryFilter] = useState<string>('all');
+  const [uploadTagFilter, setUploadTagFilter] = useState<string>('all');
+  const [uploadSpeakerFilter, setUploadSpeakerFilter] = useState<string>('all');
+  const [uploadKeyword, setUploadKeyword] = useState<string>('');
+  const [uploadDateFrom, setUploadDateFrom] = useState<string>('');
+  const [uploadDateTo, setUploadDateTo] = useState<string>('');
+  const [uploadSortField, setUploadSortField] = useState<UploadSortField>('createdAt');
+  const [uploadSortDir, setUploadSortDir] = useState<'asc' | 'desc'>('desc');
+  const [uploadPageSize, setUploadPageSize] = useState<number>(10);
+  const [uploadPage, setUploadPage] = useState<number>(1);
+  const [selectedUploadBucket, setSelectedUploadBucket] = useState<string | null>(null);
 
   const fetchLogs = async () => {
     setLoading(true);
@@ -454,84 +475,332 @@ export const PlayStatisticsPanel: React.FC<PlayStatisticsPanelProps> = ({
   const maxSecondsOnPage = Math.max(1, ...pagedRows.map((r) => r.totalSeconds));
   const maxDaily = Math.max(1, ...dailyTrend.map((d) => d[1]));
 
-  const selectCls =
-    'w-full px-3 py-2 rounded-lg border border-[#D5C5AE] bg-white text-xs sm:text-sm focus:outline-none focus:border-[#8B5A2B] cursor-pointer';
+  // ============================================================================
+  // 「語音檔上架情況」分頁資料彙總（每個語音檔之上傳日期清單、每日/每月趨勢圖、分類分佈圖）
+  // ============================================================================
+  const audioCallNumberMap = useMemo(
+    () => getAudioItemCallNumberMap(audioItems, categories),
+    [audioItems, categories]
+  );
+
+  useEffect(() => {
+    setUploadPage(1);
+    setSelectedUploadBucket(null);
+  }, [
+    uploadCategoryFilter,
+    uploadTagFilter,
+    uploadSpeakerFilter,
+    uploadKeyword,
+    uploadDateFrom,
+    uploadDateTo,
+    uploadSortField,
+    uploadSortDir,
+    uploadPageSize,
+    uploadChartGranularity,
+  ]);
+
+  const resetUploadFilters = () => {
+    setUploadCategoryFilter('all');
+    setUploadTagFilter('all');
+    setUploadSpeakerFilter('all');
+    setUploadKeyword('');
+    setUploadDateFrom('');
+    setUploadDateTo('');
+    setSelectedUploadBucket(null);
+  };
+
+  const filteredUploadItems = useMemo(() => {
+    const fromMs = dateInputToStartMs(uploadDateFrom);
+    const toMs = dateInputToEndMs(uploadDateTo);
+    const kw = uploadKeyword.trim().toLowerCase();
+
+    const list = audioItems.filter((item) => {
+      if (uploadCategoryFilter !== 'all' && item.categoryId !== uploadCategoryFilter) return false;
+      if (uploadTagFilter !== 'all' && !(item.tags || []).includes(uploadTagFilter)) return false;
+      if (uploadSpeakerFilter !== 'all' && (item.speaker || '').trim() !== uploadSpeakerFilter) return false;
+      if (kw && !(item.title || '').toLowerCase().includes(kw)) return false;
+
+      if (fromMs !== null || toMs !== null) {
+        const ts = new Date(item.createdAt || 0).getTime();
+        if (fromMs !== null && ts < fromMs) return false;
+        if (toMs !== null && ts > toMs) return false;
+      }
+      return true;
+    });
+
+    const dir = uploadSortDir === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      let cmp = 0;
+      if (uploadSortField === 'createdAt') {
+        cmp = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+      } else if (uploadSortField === 'title') {
+        cmp = (a.title || '').localeCompare(b.title || '', 'zh-Hant', { numeric: true });
+      } else if (uploadSortField === 'category') {
+        const catA = categoryMap.get(a.categoryId)?.name || '';
+        const catB = categoryMap.get(b.categoryId)?.name || '';
+        cmp = catA.localeCompare(catB, 'zh-Hant');
+      } else if (uploadSortField === 'duration') {
+        cmp = (Number(a.duration) || 0) - (Number(b.duration) || 0);
+      }
+      if (cmp === 0) {
+        cmp = (a.title || '').localeCompare(b.title || '', 'zh-Hant', { numeric: true });
+      }
+      return cmp * dir;
+    });
+
+    return list;
+  }, [
+    audioItems,
+    categoryMap,
+    uploadCategoryFilter,
+    uploadTagFilter,
+    uploadSpeakerFilter,
+    uploadKeyword,
+    uploadDateFrom,
+    uploadDateTo,
+    uploadSortField,
+    uploadSortDir,
+  ]);
+
+  const uploadTimelineBuckets = useMemo(() => {
+    const bucketMap = new Map<string, AudioItem[]>();
+    filteredUploadItems.forEach((item) => {
+      if (!item.createdAt) return;
+      const dayKey = toDateKey(item.createdAt);
+      const key = uploadChartGranularity === 'month' ? dayKey.slice(0, 7) : dayKey;
+      const arr = bucketMap.get(key) || [];
+      arr.push(item);
+      bucketMap.set(key, arr);
+    });
+    return Array.from(bucketMap.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([bucketKey, items]) => ({
+        bucketKey,
+        label:
+          uploadChartGranularity === 'day'
+            ? `${bucketKey} (${getWeekdayLabel(bucketKey)})`
+            : bucketKey,
+        count: items.length,
+        totalSeconds: items.reduce((s, it) => s + (Number(it.duration) || 0), 0),
+        items: [...items].sort(
+          (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        ),
+      }));
+  }, [filteredUploadItems, uploadChartGranularity]);
+
+  const uploadCategoryBreakdown = useMemo(() => {
+    const counts = new Map<string, { count: number; totalSeconds: number }>();
+    filteredUploadItems.forEach((item) => {
+      const cur = counts.get(item.categoryId) || { count: 0, totalSeconds: 0 };
+      cur.count += 1;
+      cur.totalSeconds += Number(item.duration) || 0;
+      counts.set(item.categoryId, cur);
+    });
+    return Array.from(counts.entries())
+      .map(([catId, stat]) => ({
+        categoryId: catId,
+        category: categoryMap.get(catId) || null,
+        count: stat.count,
+        totalSeconds: stat.totalSeconds,
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [filteredUploadItems, categoryMap]);
+
+  const uploadSummary = useMemo(() => {
+    const totalSeconds = filteredUploadItems.reduce((s, it) => s + (Number(it.duration) || 0), 0);
+    const uniqueDays = new Set<string>();
+    const uniqueMonths = new Set<string>();
+    let latestItem: AudioItem | null = null;
+    let latestMs = 0;
+
+    filteredUploadItems.forEach((it) => {
+      if (it.createdAt) {
+        const dk = toDateKey(it.createdAt);
+        uniqueDays.add(dk);
+        uniqueMonths.add(dk.slice(0, 7));
+        const ms = new Date(it.createdAt).getTime();
+        if (ms > latestMs) {
+          latestMs = ms;
+          latestItem = it;
+        }
+      }
+    });
+
+    return {
+      totalCount: filteredUploadItems.length,
+      uniqueDays: uniqueDays.size,
+      uniqueMonths: uniqueMonths.size,
+      totalSeconds,
+      latestItem: latestItem as AudioItem | null,
+    };
+  }, [filteredUploadItems]);
+
+  const totalUploadPages = Math.max(1, Math.ceil(filteredUploadItems.length / uploadPageSize));
+  const safeUploadPage = Math.min(uploadPage, totalUploadPages);
+  const uploadPageStart = (safeUploadPage - 1) * uploadPageSize;
+  const pagedUploadItems = filteredUploadItems.slice(uploadPageStart, uploadPageStart + uploadPageSize);
+  const maxUploadBucketCount = Math.max(1, ...uploadTimelineBuckets.map((b) => b.count));
+  const maxUploadCatCount = Math.max(1, ...uploadCategoryBreakdown.map((c) => c.count));
+  const activeUploadBucketObj = selectedUploadBucket
+    ? uploadTimelineBuckets.find((b) => b.bucketKey === selectedUploadBucket) || null
+    : null;
 
   return (
     <div className="bg-[#FFFDF9] border border-[#DECGB4] rounded-2xl shadow-md overflow-hidden">
       {/* 分頁標頭 */}
-      <div className="px-6 py-4 bg-[#FAF4E8] border-b border-[#E5D9C5] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-[#8B5A2B]/15 text-[#8B5A2B] flex items-center justify-center border border-[#8B5A2B]/30">
-            <BarChart3 className="w-5 h-5" />
+      <div className="px-6 py-4 bg-[#FAF4E8] border-b border-[#E5D9C5] space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#8B5A2B]/15 text-[#8B5A2B] flex items-center justify-center border border-[#8B5A2B]/30">
+              {activeStatsTab === 'playback' ? (
+                <BarChart3 className="w-5 h-5" />
+              ) : (
+                <Upload className="w-5 h-5" />
+              )}
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-bold font-serif-tc text-[#2C221E]">
+                {activeStatsTab === 'playback'
+                  ? '統計作業 · 語音檔播放總時數統計'
+                  : '統計作業 · 語音檔上架情況'}
+              </h3>
+              <p className="text-xs text-[#6E5D4F]">
+                {activeStatsTab === 'playback'
+                  ? '依放映室實際播放的秒數累計各語音檔的播放總時數與次數，可依館藏分類、類別標籤、主講人與日期區間查詢'
+                  : '檢視每個語音檔的上傳上架日期清單，並可切換圖表檢視每日/每月語音上架趨勢與各館別分佈'}
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-base sm:text-lg font-bold font-serif-tc text-[#2C221E]">
-              統計作業 · 語音檔播放總時數統計
-            </h3>
-            <p className="text-xs text-[#6E5D4F]">
-              依放映室實際播放的秒數累計各語音檔的播放總時數與次數，可依館藏分類、類別標籤、主講人與日期區間查詢
-            </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {activeStatsTab === 'playback' ? (
+              <>
+                {/* 清單 / 每日播放清單 / 圖表 切換 */}
+                <div className="inline-flex items-center p-1 rounded-xl bg-white border border-[#D5C5AE]">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('list')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                      viewMode === 'list' ? 'bg-[#8B5A2B] text-white' : 'text-[#5C3A1B] hover:bg-[#F3ECE0]'
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    <span>清單</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('daily')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                      viewMode === 'daily' ? 'bg-[#8B5A2B] text-white' : 'text-[#5C3A1B] hover:bg-[#F3ECE0]'
+                    }`}
+                    title="查看在所選播放日期區間內，每一天所播放的語音檔案清單"
+                  >
+                    <CalendarDays className="w-3.5 h-3.5" />
+                    <span>每日播放清單 ({dailyPlayedGroups.length} 天)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('chart')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                      viewMode === 'chart' ? 'bg-[#8B5A2B] text-white' : 'text-[#5C3A1B] hover:bg-[#F3ECE0]'
+                    }`}
+                  >
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    <span>圖表</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={fetchLogs}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D5C5AE] bg-white hover:bg-[#F3ECE0] text-[#5C3A1B] text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  <span>重新整理</span>
+                </button>
+                {playLogs.length > 0 && !confirmClear && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>清空統計紀錄</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              /* 語音檔上架情況：清單 / 圖表 切換 */
+              <div className="inline-flex items-center p-1 rounded-xl bg-white border border-[#D5C5AE]">
+                <button
+                  type="button"
+                  onClick={() => setUploadViewMode('list')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    uploadViewMode === 'list'
+                      ? 'bg-[#8B5A2B] text-white'
+                      : 'text-[#5C3A1B] hover:bg-[#F3ECE0]'
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  <span>清單</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUploadViewMode('chart')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    uploadViewMode === 'chart'
+                      ? 'bg-[#8B5A2B] text-white'
+                      : 'text-[#5C3A1B] hover:bg-[#F3ECE0]'
+                  }`}
+                >
+                  <BarChart3 className="w-3.5 h-3.5" />
+                  <span>圖表</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* 清單 / 每日播放清單 / 圖表 切換 */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-white border border-[#D5C5AE]">
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                viewMode === 'list' ? 'bg-[#8B5A2B] text-white' : 'text-[#5C3A1B] hover:bg-[#F3ECE0]'
-              }`}
-            >
-              <List className="w-3.5 h-3.5" />
-              <span>清單</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('daily')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                viewMode === 'daily' ? 'bg-[#8B5A2B] text-white' : 'text-[#5C3A1B] hover:bg-[#F3ECE0]'
-              }`}
-              title="查看在所選播放日期區間內，每一天所播放的語音檔案清單"
-            >
-              <CalendarDays className="w-3.5 h-3.5" />
-              <span>每日播放清單 ({dailyPlayedGroups.length} 天)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('chart')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                viewMode === 'chart' ? 'bg-[#8B5A2B] text-white' : 'text-[#5C3A1B] hover:bg-[#F3ECE0]'
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>圖表</span>
-            </button>
-          </div>
+        {/* 統計作業內部子分頁切換列：播放總時數統計 / 語音檔上架情況 */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E5D9C5]/80">
           <button
             type="button"
-            onClick={fetchLogs}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D5C5AE] bg-white hover:bg-[#F3ECE0] text-[#5C3A1B] text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+            onClick={() => setActiveStatsTab('playback')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer border ${
+              activeStatsTab === 'playback'
+                ? 'bg-[#3A2518] text-[#FAF5EC] border-[#3A2518] shadow-sm'
+                : 'bg-white text-[#5C3A1B] border-[#D5C5AE] hover:bg-[#F3ECE0]'
+            }`}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>重新整理</span>
+            <Headphones className="w-4 h-4" />
+            <span>播放總時數統計</span>
           </button>
-          {playLogs.length > 0 && !confirmClear && (
-            <button
-              type="button"
-              onClick={() => setConfirmClear(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition cursor-pointer"
+
+          <button
+            type="button"
+            onClick={() => setActiveStatsTab('uploads')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer border ${
+              activeStatsTab === 'uploads'
+                ? 'bg-[#3A2518] text-[#FAF5EC] border-[#3A2518] shadow-sm'
+                : 'bg-white text-[#5C3A1B] border-[#D5C5AE] hover:bg-[#F3ECE0]'
+            }`}
+          >
+            <Upload className="w-4 h-4" />
+            <span>語音檔上架情況</span>
+            <span
+              className={`px-1.5 py-0.2 rounded-full text-[11px] font-mono ${
+                activeStatsTab === 'uploads'
+                  ? 'bg-amber-400 text-[#2B1B11]'
+                  : 'bg-[#EFE6D5] text-[#5C3A1B]'
+              }`}
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>清空統計紀錄</span>
-            </button>
-          )}
+              {audioItems.length}
+            </span>
+          </button>
         </div>
       </div>
 
+      {activeStatsTab === 'playback' ? (
       <div className="p-6 space-y-5">
         {confirmClear && (
           <div className="p-4 rounded-xl bg-red-50 border-2 border-red-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1208,6 +1477,547 @@ export const PlayStatisticsPanel: React.FC<PlayStatisticsPanelProps> = ({
           </div>
         )}
       </div>
+      ) : (
+      /* ============================================================================
+         分頁 2：「語音檔上架情況」（清單顯示每個語音檔的上傳日期，並支援圖表方式呈現）
+      ============================================================================ */
+      <div className="p-6 space-y-5">
+        {/* 查詢條件 */}
+        <div className="p-4 rounded-xl bg-[#FAF4E8] border border-[#E5D9C5] space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#3A2518]">
+              <Filter className="w-4 h-4 text-[#8B5A2B]" />
+              <span>上架情況查詢條件</span>
+            </div>
+            <button
+              type="button"
+              onClick={resetUploadFilters}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D5C5AE] bg-white hover:bg-[#EFE2C8] text-xs font-semibold text-[#5C3A1B] cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>清除條件</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-[#5C3A1B] mb-1">館藏分類</label>
+              <div className="relative">
+                <div className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
+                  {categoryMap.get(uploadCategoryFilter) ? (
+                    <span style={{ color: categoryMap.get(uploadCategoryFilter)!.themeColor }}>
+                      {getCategoryIcon(categoryMap.get(uploadCategoryFilter)!.icon, 'w-4 h-4')}
+                    </span>
+                  ) : (
+                    <Sparkles className="w-4 h-4 text-[#8B5A2B]" />
+                  )}
+                </div>
+                <select
+                  value={uploadCategoryFilter}
+                  onChange={(e) => setUploadCategoryFilter(e.target.value)}
+                  className="w-full pl-8 pr-8 py-2 rounded-lg border border-[#D5C5AE] bg-white text-xs sm:text-sm focus:outline-none focus:border-[#8B5A2B] cursor-pointer appearance-none truncate font-medium text-[#2C221E]"
+                >
+                  <option value="all">✨ 全部分類</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {getCategoryEmoji(c.icon)} {c.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#8B5A2B] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#5C3A1B] mb-1">標籤類別</label>
+              <div className="relative">
+                <Tag className="w-4 h-4 text-[#8B5A2B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={uploadTagFilter}
+                  onChange={(e) => setUploadTagFilter(e.target.value)}
+                  className="w-full pl-8 pr-8 py-2 rounded-lg border border-[#D5C5AE] bg-white text-xs sm:text-sm focus:outline-none focus:border-[#8B5A2B] cursor-pointer appearance-none truncate font-medium text-[#2C221E]"
+                >
+                  <option value="all">🏷️ 全部標籤</option>
+                  {allTags.map((t) => (
+                    <option key={t} value={t}>
+                      🏷️ #{t}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#8B5A2B] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#5C3A1B] mb-1">主講人</label>
+              <div className="relative">
+                <User className="w-4 h-4 text-[#8B5A2B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={uploadSpeakerFilter}
+                  onChange={(e) => setUploadSpeakerFilter(e.target.value)}
+                  className="w-full pl-8 pr-8 py-2 rounded-lg border border-[#D5C5AE] bg-white text-xs sm:text-sm focus:outline-none focus:border-[#8B5A2B] cursor-pointer appearance-none truncate font-medium text-[#2C221E]"
+                >
+                  <option value="all">🎙️ 全部主講人</option>
+                  {allSpeakers.map((s) => (
+                    <option key={s} value={s}>
+                      🎙️ {s}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#8B5A2B] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#5C3A1B] mb-1">語音檔標題關鍵字</label>
+              <div className="relative">
+                <Search className="w-4 h-4 text-[#8B5A2B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={uploadKeyword}
+                  onChange={(e) => setUploadKeyword(e.target.value)}
+                  placeholder="輸入標題關鍵字..."
+                  className="w-full pl-8 pr-3 py-2 rounded-lg border border-[#D5C5AE] bg-white text-xs sm:text-sm focus:outline-none focus:border-[#8B5A2B]"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#5C3A1B]">
+              <CalendarDays className="w-4 h-4 text-[#8B5A2B]" />
+              <span className="font-semibold">上傳日期</span>
+              <input
+                type="date"
+                value={uploadDateFrom}
+                max={uploadDateTo || undefined}
+                onChange={(e) => setUploadDateFrom(e.target.value)}
+                className="px-2.5 py-1.5 rounded-lg border border-[#D5C5AE] bg-white text-xs focus:outline-none focus:border-[#8B5A2B]"
+              />
+              <span>至</span>
+              <input
+                type="date"
+                value={uploadDateTo}
+                min={uploadDateFrom || undefined}
+                onChange={(e) => setUploadDateTo(e.target.value)}
+                className="px-2.5 py-1.5 rounded-lg border border-[#D5C5AE] bg-white text-xs focus:outline-none focus:border-[#8B5A2B]"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#5C3A1B]">
+              <ArrowUpDown className="w-4 h-4 text-[#8B5A2B]" />
+              <span className="font-semibold">排序</span>
+              <select
+                value={uploadSortField}
+                onChange={(e) => setUploadSortField(e.target.value as UploadSortField)}
+                className="px-2.5 py-1.5 rounded-lg border border-[#D5C5AE] bg-white text-xs font-semibold focus:outline-none focus:border-[#8B5A2B] cursor-pointer"
+              >
+                <option value="createdAt">上傳日期</option>
+                <option value="title">語音檔標題</option>
+                <option value="category">館藏分類</option>
+                <option value="duration">語音長度</option>
+              </select>
+              <select
+                value={uploadSortDir}
+                onChange={(e) => setUploadSortDir(e.target.value as 'asc' | 'desc')}
+                className="px-2.5 py-1.5 rounded-lg border border-[#D5C5AE] bg-white text-xs font-semibold focus:outline-none focus:border-[#8B5A2B] cursor-pointer"
+              >
+                <option value="desc">由大到小</option>
+                <option value="asc">由小到大</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* 上架統計摘要卡片 */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            {
+              icon: <FileAudio className="w-5 h-5" />,
+              label: '符合上架語音檔數',
+              value: `${uploadSummary.totalCount} 部`,
+              sub: `全館總計 ${audioItems.length} 部語音檔`,
+            },
+            {
+              icon: <CalendarDays className="w-5 h-5" />,
+              label: '上架活躍天數',
+              value: `${uploadSummary.uniqueDays} 天`,
+              sub: `分佈於 ${uploadSummary.uniqueMonths} 個月份`,
+            },
+            {
+              icon: <Upload className="w-5 h-5" />,
+              label: '最新上架日期',
+              value: uploadSummary.latestItem?.createdAt
+                ? toDateKey(uploadSummary.latestItem.createdAt)
+                : '-',
+              sub: uploadSummary.latestItem ? uploadSummary.latestItem.title : '尚無上架資料',
+            },
+            {
+              icon: <Clock className="w-5 h-5" />,
+              label: '累計語音總長度',
+              value: `${formatHours(uploadSummary.totalSeconds)} 小時`,
+              sub: formatPlayTime(uploadSummary.totalSeconds),
+            },
+          ].map((card) => (
+            <div key={card.label} className="p-4 rounded-xl bg-white border border-[#E5D9C5] shadow-xs">
+              <div className="flex items-center gap-2 text-[#8B5A2B]">
+                {card.icon}
+                <span className="text-xs font-semibold text-[#6E5D4F]">{card.label}</span>
+              </div>
+              <div className="mt-1.5 text-lg sm:text-xl font-bold font-mono text-[#2C221E]">{card.value}</div>
+              <div className="text-[11px] text-[#8C7A6B] mt-0.5 truncate" title={card.sub}>
+                {card.sub}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {filteredUploadItems.length === 0 ? (
+          <div className="py-10 text-center border border-dashed border-[#D5C5AE] rounded-xl bg-[#FAF6EE]/60 text-[#7A6855] text-xs sm:text-sm">
+            目前尚無符合查詢條件的語音檔上架紀錄
+          </div>
+        ) : uploadViewMode === 'list' ? (
+          /* 清單模式：顯示每個語音檔的上傳日期 */
+          <>
+            <div className="border border-[#E5D9C5] rounded-xl overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[860px]">
+                <thead>
+                  <tr className="bg-[#F3ECE0] text-[#5C3A1B] text-xs border-b border-[#E5D9C5]">
+                    <th className="py-3 px-3.5 font-semibold w-12">#</th>
+                    <th className="py-3 px-3.5 font-semibold">編號</th>
+                    <th className="py-3 px-3.5 font-semibold">語音檔標題</th>
+                    <th className="py-3 px-3.5 font-semibold">館藏分類</th>
+                    <th className="py-3 px-3.5 font-semibold">主講人</th>
+                    <th className="py-3 px-3.5 font-semibold">類別標籤</th>
+                    <th className="py-3 px-3.5 font-semibold text-right">語音長度</th>
+                    <th className="py-3 px-3.5 font-semibold">上傳日期</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EFE6D5] text-sm bg-white">
+                  {pagedUploadItems.map((item, idx) => {
+                    const cat = categoryMap.get(item.categoryId);
+                    const callNumber = audioCallNumberMap.get(item.id) || (cat ? `${cat.code}-1` : 'CAT-1');
+                    const dayKey = item.createdAt ? toDateKey(item.createdAt) : '-';
+                    const weekday = dayKey !== '-' ? getWeekdayLabel(dayKey) : '';
+                    const timeStr = item.createdAt ? formatTimeOnly(item.createdAt) : '';
+
+                    return (
+                      <tr key={item.id} className="hover:bg-[#FAF6EE] transition-colors">
+                        <td className="py-2.5 px-3.5 text-xs font-mono text-[#8C7A6B]">
+                          {uploadPageStart + idx + 1}
+                        </td>
+                        <td className="py-2.5 px-3.5 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded bg-[#FAF4E8] border border-[#D5C5AE] text-[#5C3A1B] font-mono text-[11px] font-bold">
+                            {callNumber}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3.5 font-semibold text-[#2C221E]">
+                          <div className="flex items-center gap-1.5">
+                            <FileAudio className="w-3.5 h-3.5 text-[#8B5A2B] shrink-0" />
+                            <span className="line-clamp-2">{item.title}</span>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3.5 text-xs whitespace-nowrap">
+                          {cat ? (
+                            <span
+                              className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold text-white"
+                              style={{ backgroundColor: cat.themeColor || '#8B5A2B' }}
+                            >
+                              {cat.name}
+                            </span>
+                          ) : (
+                            <span className="text-[#8C7A6B]">未分類</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-xs text-[#4A3728] whitespace-nowrap">
+                          {item.speaker?.trim() || '-'}
+                        </td>
+                        <td className="py-2.5 px-3.5">
+                          <div className="flex flex-wrap gap-1">
+                            {item.tags && item.tags.length > 0 ? (
+                              item.tags.map((t) => (
+                                <span
+                                  key={t}
+                                  className="px-1.5 py-0.5 rounded text-[10px] bg-[#F0E6D8] text-[#5C3A1B] border border-[#E2D4BC]"
+                                >
+                                  {t}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="text-xs text-[#8C7A6B]">-</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3.5 text-right font-mono text-xs text-[#4A3728] whitespace-nowrap">
+                          {formatPlayTime(item.duration || 0)}
+                        </td>
+                        <td className="py-2.5 px-3.5 whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#8B5A2B]">
+                            <CalendarDays className="w-3.5 h-3.5 text-[#8B5A2B]" />
+                            <span>{dayKey}</span>
+                            {weekday && (
+                              <span className="text-[11px] font-sans font-semibold text-[#6E5D4F]">
+                                ({weekday})
+                              </span>
+                            )}
+                          </div>
+                          {timeStr && (
+                            <div className="font-mono text-[10px] text-[#8C7A6B] pl-5">
+                              {timeStr}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <PaginationBar
+              totalItems={filteredUploadItems.length}
+              page={safeUploadPage}
+              pageSize={uploadPageSize}
+              onPageChange={setUploadPage}
+              onPageSizeChange={setUploadPageSize}
+            />
+          </>
+        ) : (
+          /* 圖表模式：上架日期趨勢長條圖 + 各館藏分類上架分佈圖 + 點擊日期明細 */
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 xl:grid-cols-5 gap-4">
+              {/* 左側主圖：依日期或月份統計語音檔上架部數趨勢 */}
+              <div className="xl:col-span-3 p-4 rounded-xl bg-white border border-[#E5D9C5] flex flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#3A2518]">
+                    <TrendingUp className="w-4 h-4 text-[#8B5A2B]" />
+                    <span>
+                      語音檔上架趨勢（
+                      {uploadChartGranularity === 'day'
+                        ? `共 ${uploadTimelineBuckets.length} 個上架日期`
+                        : `共 ${uploadTimelineBuckets.length} 個月份`}
+                      ）
+                    </span>
+                  </div>
+
+                  <div className="inline-flex items-center p-0.5 rounded-lg bg-[#FAF4E8] border border-[#D5C5AE] text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setUploadChartGranularity('day')}
+                      className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition ${
+                        uploadChartGranularity === 'day'
+                          ? 'bg-[#8B5A2B] text-white'
+                          : 'text-[#5C3A1B] hover:bg-[#EFE6D5]'
+                      }`}
+                    >
+                      依日期
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUploadChartGranularity('month')}
+                      className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition ${
+                        uploadChartGranularity === 'month'
+                          ? 'bg-[#8B5A2B] text-white'
+                          : 'text-[#5C3A1B] hover:bg-[#EFE6D5]'
+                      }`}
+                    >
+                      依月份
+                    </button>
+                  </div>
+                </div>
+
+                {uploadTimelineBuckets.length === 0 ? (
+                  <div className="flex-1 flex items-center justify-center text-xs text-[#8C7A6B] py-12">
+                    查無上架日期統計資料
+                  </div>
+                ) : (
+                  <>
+                    <div className="overflow-x-auto pb-2">
+                      <div
+                        className="flex items-end gap-2 h-60 pt-7 border-b border-l border-[#E5D9C5] px-2"
+                        style={{ minWidth: `${Math.max(100, uploadTimelineBuckets.length * 42)}px` }}
+                      >
+                        {uploadTimelineBuckets.map((bucket) => {
+                          const isSelectedBucket = selectedUploadBucket === bucket.bucketKey;
+                          const heightPct = Math.max((bucket.count / maxUploadBucketCount) * 100, 6);
+                          return (
+                            <div
+                              key={bucket.bucketKey}
+                              onClick={() =>
+                                setSelectedUploadBucket((prev) =>
+                                  prev === bucket.bucketKey ? null : bucket.bucketKey
+                                )
+                              }
+                              className="flex-1 min-w-[32px] h-full flex flex-col justify-end items-center group relative cursor-pointer"
+                              title={`${bucket.label}：上架 ${bucket.count} 部（點擊查看當期上架清單）`}
+                            >
+                              <span className="text-[10px] font-mono font-bold text-[#5C3A1B] mb-1">
+                                {bucket.count}
+                              </span>
+                              <div
+                                className={`w-full max-w-[34px] rounded-t transition-all duration-300 ${
+                                  isSelectedBucket
+                                    ? 'bg-gradient-to-t from-[#2E5A44] to-emerald-500 ring-2 ring-[#2E5A44]/40'
+                                    : 'bg-gradient-to-t from-[#8B5A2B] to-[#D4A373] group-hover:from-[#5C3A1B]'
+                                }`}
+                                style={{ height: `${heightPct}%` }}
+                              />
+                              <span className="absolute -top-1 hidden group-hover:block whitespace-nowrap text-[10px] font-mono bg-[#2C221E] text-white px-2 py-0.5 rounded z-10 shadow-sm">
+                                {bucket.label} · {bucket.count} 部
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div
+                        className="flex items-center gap-2 px-2 mt-1.5"
+                        style={{ minWidth: `${Math.max(100, uploadTimelineBuckets.length * 42)}px` }}
+                      >
+                        {uploadTimelineBuckets.map((bucket) => (
+                          <div
+                            key={bucket.bucketKey}
+                            className="flex-1 min-w-[32px] text-center text-[10px] font-mono text-[#6E5D4F] truncate"
+                            title={bucket.label}
+                          >
+                            {uploadChartGranularity === 'day'
+                              ? bucket.bucketKey.slice(5)
+                              : bucket.bucketKey}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-[#8C7A6B] mt-1">
+                      💡 提示：點擊任一條長條柱，即可於下方展開該日期／月份所上架的所有語音檔明細
+                    </p>
+                  </>
+                )}
+              </div>
+
+              {/* 右側圖表：各館藏分類上架部數分佈 */}
+              <div className="xl:col-span-2 p-4 rounded-xl bg-white border border-[#E5D9C5]">
+                <div className="flex items-center gap-2 text-sm font-bold text-[#3A2518] mb-3">
+                  <BarChart3 className="w-4 h-4 text-[#8B5A2B]" />
+                  <span>各館藏分類上架部數分佈</span>
+                </div>
+                <div className="space-y-3">
+                  {uploadCategoryBreakdown.map((entry) => {
+                    const pct = (entry.count / maxUploadCatCount) * 100;
+                    const sharePct =
+                      filteredUploadItems.length > 0
+                        ? ((entry.count / filteredUploadItems.length) * 100).toFixed(1)
+                        : '0.0';
+                    const color = entry.category?.themeColor || '#8B5A2B';
+                    return (
+                      <div key={entry.categoryId} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-[#2C221E] flex items-center gap-1.5 truncate">
+                            {entry.category ? (
+                              <>
+                                <span style={{ color }}>
+                                  {getCategoryIcon(entry.category.icon, 'w-3.5 h-3.5')}
+                                </span>
+                                <span className="truncate">{entry.category.name}</span>
+                              </>
+                            ) : (
+                              <span>未分類</span>
+                            )}
+                          </span>
+                          <span className="font-mono text-[#5C3A1B] font-bold shrink-0 ml-2">
+                            {entry.count} 部{' '}
+                            <span className="text-[10px] text-[#8C7A6B] font-normal">
+                              ({sharePct}%)
+                            </span>
+                          </span>
+                        </div>
+                        <div className="w-full h-4 rounded-md bg-[#F3ECE0] overflow-hidden">
+                          <div
+                            className="h-full rounded-md transition-all duration-500"
+                            style={{
+                              width: `${Math.max(pct, 3)}%`,
+                              backgroundColor: color,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* 點選長條圖特定日期／月份時，展開該期間上架語音檔明細 */}
+            {activeUploadBucketObj && (
+              <div className="p-4 rounded-xl bg-[#FAF4E8] border border-[#DFCEB4] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#3A2518]">
+                    <CalendarDays className="w-4 h-4 text-[#8B5A2B]" />
+                    <span>
+                      {activeUploadBucketObj.label} 上架語音檔明細（共 {activeUploadBucketObj.count} 部）
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUploadBucket(null)}
+                    className="px-2.5 py-1 rounded-lg border border-[#D5C5AE] bg-white hover:bg-[#EFE2C8] text-xs font-semibold text-[#5C3A1B] cursor-pointer"
+                  >
+                    收合明細
+                  </button>
+                </div>
+
+                <div className="border border-[#E5D9C5] rounded-xl overflow-x-auto bg-white">
+                  <table className="w-full text-left border-collapse min-w-[700px]">
+                    <thead>
+                      <tr className="bg-[#F3ECE0] text-[#5C3A1B] text-xs border-b border-[#E5D9C5]">
+                        <th className="py-2.5 px-3 font-semibold w-10">#</th>
+                        <th className="py-2.5 px-3 font-semibold">語音檔標題</th>
+                        <th className="py-2.5 px-3 font-semibold">館藏分類</th>
+                        <th className="py-2.5 px-3 font-semibold">主講人</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">語音長度</th>
+                        <th className="py-2.5 px-3 font-semibold">上傳時間</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EFE6D5] text-xs sm:text-sm">
+                      {activeUploadBucketObj.items.map((item, idx) => {
+                        const cat = categoryMap.get(item.categoryId);
+                        return (
+                          <tr key={item.id} className="hover:bg-[#FAF6EE]">
+                            <td className="py-2 px-3 font-mono text-xs text-[#8C7A6B]">{idx + 1}</td>
+                            <td className="py-2 px-3 font-semibold text-[#2C221E]">{item.title}</td>
+                            <td className="py-2 px-3 whitespace-nowrap">
+                              {cat ? (
+                                <span
+                                  className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold text-white"
+                                  style={{ backgroundColor: cat.themeColor || '#8B5A2B' }}
+                                >
+                                  {cat.name}
+                                </span>
+                              ) : (
+                                <span className="text-[#8C7A6B]">未分類</span>
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-[#4A3728] whitespace-nowrap">
+                              {item.speaker?.trim() || '-'}
+                            </td>
+                            <td className="py-2 px-3 text-right font-mono text-[#4A3728] whitespace-nowrap">
+                              {formatPlayTime(item.duration || 0)}
+                            </td>
+                            <td className="py-2 px-3 font-mono text-[#6E5D4F] whitespace-nowrap">
+                              {item.createdAt
+                                ? new Date(item.createdAt).toLocaleString('zh-TW', { hour12: false })
+                                : '-'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      )}
     </div>
   );
 };

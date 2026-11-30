@@ -897,6 +897,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     [audioItems, categories]
   );
 
+  // 「新書上架」：依上傳日期由新到舊取出最近新增的 3 筆語音檔
+  const newestAudioItems = useMemo(() => {
+    return [...audioItems]
+      .sort((a, b) => {
+        const timeA = new Date(a.createdAt || 0).getTime();
+        const timeB = new Date(b.createdAt || 0).getTime();
+        if (timeB !== timeA) return timeB - timeA;
+        return b.id.localeCompare(a.id);
+      })
+      .slice(0, 3);
+  }, [audioItems]);
+
   // 「聲書閣總覽 Dashboard」專屬快速檢索狀態（關鍵字、館藏分類、主講人、類別標籤下拉選單）
   const [quickSearchKeyword, setQuickSearchKeyword] = useState('');
   const [quickSearchCategory, setQuickSearchCategory] = useState('');
@@ -1233,6 +1245,207 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           )}
         </div>
+      </div>
+
+      {/* 新書上架區塊：顯示最近新增的 3 筆語音檔資料（位於「館藏語音快速檢索」上方） */}
+      <div className="parchment-card rounded-2xl p-5 shadow-md border border-[#DFCEB4] space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-amber-500/15 text-[#8B5A2B] border border-amber-500/30">
+              <Sparkles className="w-5 h-5 text-amber-600" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold font-serif-tc text-[#2C221E] flex flex-wrap items-center gap-2">
+                <span>新書上架</span>
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-600 to-[#8B5A2B] text-white font-semibold shadow-2xs">
+                  最新 {newestAudioItems.length} 部語音館藏
+                </span>
+              </h2>
+              <p className="text-xs text-[#7A6855]">
+                精選最近新上架的 3 筆有聲館藏，點擊卡片即可直接進入放映室聆聽，或勾選加入播放清單
+              </p>
+            </div>
+          </div>
+
+          {newestAudioItems.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+              <button
+                type="button"
+                onClick={() => onStartPlaylistPlayback(newestAudioItems, 'all')}
+                className="px-3.5 py-1.5 rounded-lg bg-[#3A2518] hover:bg-[#523522] text-[#FAF5EC] text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                title="將最新上架的 3 筆語音檔組成播放清單並立即進入放映室連續播放"
+              >
+                <Play className="w-3.5 h-3.5 fill-current text-amber-300" />
+                <span>連續放映新書 ({newestAudioItems.length} 部)</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {newestAudioItems.length === 0 ? (
+          <div className="p-6 text-center rounded-xl bg-[#FAF6EE] border border-dashed border-[#D5C5AE] text-[#7A6855] text-xs">
+            目前尚未上架任何語音檔案，歡迎前往「語音檔案庫」上傳第一部館藏！
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {newestAudioItems.map((item, idx) => {
+              const cat = categories.find((c) => c.id === item.categoryId);
+              const catColor = cat?.themeColor || '#8B5A2B';
+              const selectedOrder = selectedAudioIds.indexOf(item.id) + 1;
+              const isSelected = selectedOrder > 0;
+              const uploadDateStr = item.createdAt
+                ? new Date(item.createdAt).toLocaleDateString('zh-TW', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                  })
+                : '-';
+
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => onSelectForPlayback(item)}
+                  style={{
+                    borderLeftColor: catColor,
+                    borderLeftWidth: '5px',
+                    background: isSelected
+                      ? undefined
+                      : `linear-gradient(to right, ${catColor}10 0%, #FFFFFF 28%)`,
+                  }}
+                  className={`group relative flex flex-col justify-between p-3.5 rounded-xl transition-all duration-200 cursor-pointer shadow-xs hover:shadow-lg hover:-translate-y-1 ${
+                    isSelected
+                      ? 'bg-[#F1F8F4] border-t-2 border-r-2 border-b-2 border-[#2E5A44] ring-2 ring-[#2E5A44]/25 shadow-md'
+                      : 'border-t border-r border-b border-[#E5D9C5] hover:border-[#C8B598]'
+                  }`}
+                  title={`點擊立即進入放映室播放《${item.title}》`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="relative w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-[#2C221E] shadow-xs">
+                      <img
+                        src={item.coverImageUrl}
+                        alt={item.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                      />
+                      <span className="absolute top-1 left-1 px-1.5 py-0.2 rounded bg-amber-500 text-[#2B1B11] text-[9px] font-extrabold tracking-wide shadow-xs">
+                        NEW #{idx + 1}
+                      </span>
+                      <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-amber-400 text-[#2B1B11] flex items-center justify-center shadow-md">
+                          <Play className="w-4 h-4 fill-current ml-0.5" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="px-1.5 py-0.2 rounded font-mono text-[10px] font-bold bg-[#FAF4E8] border border-[#D5C5AE] text-[#5C3A1B]">
+                          {audioCallNumberMap.get(item.id) || (cat ? `${cat.code}-1` : 'CAT-1')}
+                        </span>
+                        {cat && (
+                          <span
+                            className="px-1.5 py-0.2 rounded text-[10px] font-semibold text-white truncate max-w-[120px]"
+                            style={{ backgroundColor: cat.themeColor }}
+                          >
+                            {cat.name}
+                          </span>
+                        )}
+                      </div>
+
+                      <BookshelfCardTitle title={item.title} size="sm" />
+
+                      <p className="text-xs text-[#6E5D4F] line-clamp-2 leading-relaxed">
+                        {item.description || '尚無內容說明'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* 底部資訊與快捷操作列 */}
+                  <div className="mt-3 pt-2.5 border-t border-[#EFE6D5] flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#7A6855]">
+                      <span
+                        className="inline-flex items-center gap-1 font-mono bg-[#FAF4E8] px-1.5 py-0.5 rounded border border-[#E5D9C5] text-[#5C3A1B]"
+                        title={`上架日期：${uploadDateStr}`}
+                      >
+                        <Calendar className="w-3 h-3 text-[#8B5A2B]" />
+                        <span>{uploadDateStr}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 font-mono">
+                        <Clock className="w-3 h-3" />
+                        <span>{formatDuration(item.duration)}</span>
+                      </span>
+                      {item.speaker && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#F2E8DC] text-[#5C3A1B] font-medium max-w-[110px] truncate">
+                          <User className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">{item.speaker}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div
+                      className="flex items-center gap-1 shrink-0"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleSelectAudioItem(item.id)}
+                        className={`px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition cursor-pointer border ${
+                          isSelected
+                            ? 'bg-[#2E5A44] text-white border-[#2E5A44]'
+                            : 'bg-white hover:bg-[#FAF4E8] text-[#5C3A1B] border-[#D5C5AE]'
+                        }`}
+                        title={isSelected ? '取消選取此語音檔' : '選取加入多部播放清單'}
+                      >
+                        {isSelected ? (
+                          <>
+                            <CheckSquare className="w-3 h-3" />
+                            <span>已選 #{selectedOrder}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Square className="w-3 h-3" />
+                            <span>選取</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onSelectForPlayback(item)}
+                        className="px-2.5 py-1 rounded-lg bg-[#3A2518] hover:bg-[#593824] text-[#FAF5EC] text-[10px] font-semibold flex items-center gap-1 transition cursor-pointer"
+                        title="立即進入放映室播放"
+                      >
+                        <Play className="w-2.5 h-2.5 fill-current" />
+                        <span>播放</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targetCat = cat || {
+                            id: item.categoryId,
+                            name: '未指定分類',
+                            code: 'CAT',
+                            themeColor: '#8B5A2B',
+                            icon: 'BookOpen',
+                            description: '',
+                            createdAt: '',
+                            order: 99,
+                            allowGuest: false,
+                          };
+                          handleOpenShareModal(item, targetCat);
+                        }}
+                        className="p-1 rounded-lg bg-[#FAF4E8] hover:bg-amber-100 border border-[#D5C5AE] text-[#8B5A2B] flex items-center justify-center cursor-pointer transition"
+                        title="分享此語音檔"
+                      >
+                        <Share2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* 聲書閣總覽 Dashboard 專屬快速檢索區塊 */}
@@ -1897,8 +2110,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           const activeSpeakerFilter = categorySpeakerFilterMap[category.id] || '';
           const activeTagFilter = categoryTagFilterMap[category.id] || '';
           const activeSearchQuery = (categorySearchQueryMap[category.id] || '').trim().toLowerCase();
-          const sortBy = categorySortByMap[category.id] || 'callNumber';
-          const sortOrder = categorySortOrderMap[category.id] || 'asc';
+          const sortBy = categorySortByMap[category.id] || 'createdAt';
+          const sortOrder = categorySortOrderMap[category.id] || 'desc';
 
           const filteredCategoryItems = itemsInCat
             .filter((item) => {
