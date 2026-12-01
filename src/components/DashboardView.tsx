@@ -1205,19 +1205,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="space-y-8 pb-12">
-      {/* 圖書館迎賓橫幅 (Hero Banner) */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2D1E17] via-[#432C20] to-[#5B3B28] text-[#FAF5EC] p-6 md:p-8 shadow-xl border border-[#724C35]">
+      {/* 圖書館迎賓大廳匾額橫幅 (Grand Library Hall Hero Banner) */}
+      <div className="relative overflow-hidden rounded-2xl library-hero-hall bookplate-frame text-[#FAF5EC] p-6 md:p-9 border border-[#724C35]">
+        {/* 古典圖書館拱廊與金箔線條裝飾 */}
+        <div className="pointer-events-none absolute top-0 inset-x-0 h-[2px] library-brass-trim" />
+        <div className="pointer-events-none absolute -right-10 -bottom-10 w-64 h-64 rounded-full border border-[#F1D3A2]/10" />
+        <div className="pointer-events-none absolute -right-2 -bottom-2 w-44 h-44 rounded-full border border-[#F1D3A2]/15" />
+
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#8B5A2B]/40 border border-[#D4A373]/40 text-[#F3D5B5] text-xs font-medium tracking-wider">
-              <Library className="w-3.5 h-3.5" />
-              <span>DIGITAL SOUNDBOOK PAVILION · 數位有聲圖書館</span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full brass-plaque text-[#F5DFC0] text-xs font-semibold tracking-[0.14em]">
+              <Library className="w-3.5 h-3.5 text-[#F1D3A2]" />
+              <span>DIGITAL SOUNDBOOK PAVILION · 典藏數位有聲圖書館</span>
             </div>
-            <h1 className="text-2xl md:text-4xl font-bold font-serif-tc tracking-wide">
+            <h1 className="text-2xl md:text-4xl font-bold font-serif-tc tracking-wider text-[#FFFDF8] drop-shadow-xs">
               聲書閣總覽 Dashboard
             </h1>
-            <p className="text-[#E6D7C3] text-sm md:text-base leading-relaxed">
-              漫步於分門別類的有聲書架之間。您可以隨時從手機或電腦上傳語音至 Google 雲端硬碟，為每段聲音編纂專屬封面、故事說明與同步放映圖文。
+            <p className="text-[#EADAC6] text-sm md:text-base leading-relaxed">
+              漫步於典雅實木書架之間，探索分門別類的有聲典藏。您可以隨時上傳語音至 Google 雲端硬碟，為每冊有聲作品編纂專屬封面、故事導讀與同步放映圖文。
             </p>
           </div>
 
@@ -1225,44 +1230,46 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={() => onNavigateToUpload()}
-                className="flex items-center gap-2 px-5 py-3 rounded-xl bg-[#D4A373] hover:bg-[#E2B485] text-[#2B1B11] font-semibold text-sm shadow-lg transition cursor-pointer"
+                className="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-b from-[#ECC593] to-[#C99459] hover:from-[#F2D1A6] hover:to-[#D4A066] text-[#24160E] font-bold text-sm shadow-lg ring-1 ring-[#F7E5C8]/60 transition cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 stroke-[2.4]" />
                 <span>上傳新語音館藏</span>
               </button>
               <button
                 onClick={() => setShowNewCatModal(true)}
-                className="flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-[#FAF5EC] border border-white/20 text-sm font-medium transition cursor-pointer"
+                className="flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-[#FAF5EC] border border-[#F1D3A2]/30 text-sm font-semibold backdrop-blur-xs transition cursor-pointer"
               >
-                <FolderPlus className="w-4 h-4" />
+                <FolderPlus className="w-4 h-4 text-[#F1D3A2]" />
                 <span>新增館藏分類</span>
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-[#FAF5EC] text-xs">
-              <Compass className="w-4 h-4 text-[#D4A373]" />
-              <span>訪客瀏覽模式 · 歡迎自由檢索與聆聽館藏</span>
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl brass-plaque text-[#FAF5EC] text-xs font-medium">
+              <Compass className="w-4 h-4 text-[#F1D3A2]" />
+              <span>訪客閱覽模式 · 歡迎自由檢索與聆聽館藏</span>
             </div>
           )}
         </div>
       </div>
 
-      {/* 新書上架區塊：顯示最近新增的 3 筆語音檔資料（位於「館藏語音快速檢索」上方） */}
-      <div className="parchment-card rounded-2xl p-5 shadow-md border border-[#DFCEB4] space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-amber-500/15 text-[#8B5A2B] border border-amber-500/30">
-              <Sparkles className="w-5 h-5 text-amber-600" />
+      {/* 新書上架展示架區塊：顯示最近新增的 3 筆語音檔資料（位於「館藏語音快速檢索」上方） */}
+      <section className="rounded-2xl overflow-hidden border border-[#D8C5A8] shadow-md bg-[#FDFBF7]">
+        {/* 展書台胡桃木燙金標頭 */}
+        <div className="px-5 py-4 bg-gradient-to-r from-[#382418] via-[#4C3120] to-[#3A2518] text-[#FAF5EC] flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#D4A373]/40 relative">
+          <div className="pointer-events-none absolute bottom-0 inset-x-0 h-[1.5px] library-brass-trim" />
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl brass-plaque text-[#F1D3A2] flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold font-serif-tc text-[#2C221E] flex flex-wrap items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold font-serif-tc text-[#FFFDF8] flex flex-wrap items-center gap-2 tracking-wide">
                 <span>新書上架</span>
-                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-600 to-[#8B5A2B] text-white font-semibold shadow-2xs">
-                  最新 {newestAudioItems.length} 部語音館藏
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#E6BD8A] to-[#C8935A] text-[#24160E] font-bold shadow-xs">
+                  最新 {newestAudioItems.length} 部典藏新書
                 </span>
               </h2>
-              <p className="text-xs text-[#7A6855]">
-                精選最近新上架的 3 筆有聲館藏，點擊卡片即可直接進入放映室聆聽，或勾選加入播放清單
+              <p className="text-xs text-[#E5D4BE] mt-0.5">
+                圖書館精選近期新上架的 3 冊有聲館藏，點擊書冊即可直接進入放映室聆聽，或勾選加入播放清單
               </p>
             </div>
           </div>
@@ -1272,16 +1279,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => onStartPlaylistPlayback(newestAudioItems, 'all')}
-                className="px-3.5 py-1.5 rounded-lg bg-[#3A2518] hover:bg-[#523522] text-[#FAF5EC] text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#ECC593] to-[#C99459] hover:from-[#F2D1A6] hover:to-[#D4A066] text-[#24160E] text-xs font-bold flex items-center gap-1.5 shadow-sm ring-1 ring-[#F7E5C8]/50 transition cursor-pointer"
                 title="將最新上架的 3 筆語音檔組成播放清單並立即進入放映室連續播放"
               >
-                <Play className="w-3.5 h-3.5 fill-current text-amber-300" />
+                <Play className="w-3.5 h-3.5 fill-current" />
                 <span>連續放映新書 ({newestAudioItems.length} 部)</span>
               </button>
             </div>
           )}
         </div>
 
+        <div className="p-5 library-showcase-alcove">
         {newestAudioItems.length === 0 ? (
           <div className="p-6 text-center rounded-xl bg-[#FAF6EE] border border-dashed border-[#D5C5AE] text-[#7A6855] text-xs">
             目前尚未上架任何語音檔案，歡迎前往「語音檔案庫」上傳第一部館藏！
@@ -1307,15 +1315,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   onClick={() => onSelectForPlayback(item)}
                   style={{
                     borderLeftColor: catColor,
-                    borderLeftWidth: '5px',
+                    borderLeftWidth: '6px',
                     background: isSelected
                       ? undefined
-                      : `linear-gradient(to right, ${catColor}10 0%, #FFFFFF 28%)`,
+                      : `linear-gradient(to right, ${catColor}12 0%, #FFFDF9 26%)`,
                   }}
-                  className={`group relative flex flex-col justify-between p-3.5 rounded-xl transition-all duration-200 cursor-pointer shadow-xs hover:shadow-lg hover:-translate-y-1 ${
+                  className={`group relative flex flex-col justify-between p-3.5 rounded-r-xl rounded-l-md book-spine-effect transition-all duration-200 cursor-pointer hover:-translate-y-1.5 ${
                     isSelected
-                      ? 'bg-[#F1F8F4] border-t-2 border-r-2 border-b-2 border-[#2E5A44] ring-2 ring-[#2E5A44]/25 shadow-md'
-                      : 'border-t border-r border-b border-[#E5D9C5] hover:border-[#C8B598]'
+                      ? 'bg-[#F1F8F4] border-t-2 border-r-2 border-b-2 border-[#2E5A44] ring-2 ring-[#2E5A44]/25'
+                      : 'border-t border-r border-b border-[#DFD2BE] hover:border-[#8B5A2B]'
                   }`}
                   title={`點擊立即進入放映室播放《${item.title}》`}
                 >
@@ -1446,7 +1454,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             })}
           </div>
         )}
-      </div>
+        </div>
+        {/* 新書展台胡桃木底座橫條 */}
+        <div className="wood-shelf-thin" />
+      </section>
 
       {/* 聲書閣總覽 Dashboard 專屬快速檢索區塊 */}
       <div className="parchment-card rounded-2xl p-5 shadow-md border border-[#DFCEB4] space-y-4">
@@ -1854,51 +1865,51 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         ) : null}
       </div>
 
-      {/* 館藏統計指標卡片 */}
+      {/* 館藏統計指標卡片（圖書館典藏索引卡片風格） */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="parchment-card rounded-xl p-5 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#8B5A2B]/15 text-[#8B5A2B] flex items-center justify-center shrink-0">
+        <div className="parchment-card rounded-xl p-5 flex items-center gap-4 border-t-[3px] border-t-[#8B5A2B] hover:-translate-y-0.5 transition-transform">
+          <div className="w-12 h-12 rounded-xl bg-[#8B5A2B]/15 text-[#8B5A2B] border border-[#8B5A2B]/25 flex items-center justify-center shrink-0">
             <Headphones className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-[#7A6855] uppercase tracking-wider">總館藏語音數</p>
+            <p className="text-xs font-semibold text-[#7A6855] tracking-wider">總館藏語音數</p>
             <p className="text-2xl font-bold font-serif-tc text-[#2C221E]">
               {audioItems.length} <span className="text-sm font-normal text-[#7A6855]">部作品</span>
             </p>
           </div>
         </div>
 
-        <div className="parchment-card rounded-xl p-5 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#2E5A44]/15 text-[#2E5A44] flex items-center justify-center shrink-0">
+        <div className="parchment-card rounded-xl p-5 flex items-center gap-4 border-t-[3px] border-t-[#2E5A44] hover:-translate-y-0.5 transition-transform">
+          <div className="w-12 h-12 rounded-xl bg-[#2E5A44]/15 text-[#2E5A44] border border-[#2E5A44]/25 flex items-center justify-center shrink-0">
             <Library className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-[#7A6855] uppercase tracking-wider">圖書館主題分區</p>
+            <p className="text-xs font-semibold text-[#7A6855] tracking-wider">圖書館主題分區</p>
             <p className="text-2xl font-bold font-serif-tc text-[#2C221E]">
               {categories.length} <span className="text-sm font-normal text-[#7A6855]">個廳館</span>
             </p>
           </div>
         </div>
 
-        <div className="parchment-card rounded-xl p-5 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#2B4C7E]/15 text-[#2B4C7E] flex items-center justify-center shrink-0">
+        <div className="parchment-card rounded-xl p-5 flex items-center gap-4 border-t-[3px] border-t-[#2B4C7E] hover:-translate-y-0.5 transition-transform">
+          <div className="w-12 h-12 rounded-xl bg-[#2B4C7E]/15 text-[#2B4C7E] border border-[#2B4C7E]/25 flex items-center justify-center shrink-0">
             <Clock className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-[#7A6855] uppercase tracking-wider">典藏總語音檔時長</p>
+            <p className="text-xs font-semibold text-[#7A6855] tracking-wider">典藏總語音檔時長</p>
             <p className="text-2xl font-bold font-serif-tc text-[#2C221E]">
               {totalMinutes} <span className="text-sm font-normal text-[#7A6855]">分鐘 ({formatDuration(totalDurationSec)})</span>
             </p>
           </div>
         </div>
 
-        <div className="parchment-card rounded-xl p-5 shadow-sm flex flex-col justify-between">
+        <div className="parchment-card rounded-xl p-5 flex flex-col justify-between border-t-[3px] border-t-[#7A3E65] hover:-translate-y-0.5 transition-transform">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-[#7A3E65]/15 text-[#7A3E65] flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-[#7A3E65]/15 text-[#7A3E65] border border-[#7A3E65]/25 flex items-center justify-center shrink-0">
               <Layers className="w-6 h-6" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-[#7A6855] uppercase tracking-wider">各館藏主題語音數</p>
+              <p className="text-xs font-semibold text-[#7A6855] tracking-wider">各館藏主題語音數</p>
               <p className="text-sm font-bold font-serif-tc text-[#2C221E] truncate">
                 主題館藏數量分佈
               </p>
@@ -2197,17 +2208,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <section
               key={category.id}
               id={`category-shelf-${category.id}`}
-              className="rounded-2xl overflow-hidden border border-[#DECGB4] bg-[#FDFBF7] shadow-md scroll-mt-24 transition-all"
+              className="rounded-2xl overflow-hidden border border-[#D8C5A8] bg-[#FDFBF7] shadow-lg scroll-mt-24 transition-all"
             >
-              {/* 分類廳館木牌標頭 */}
+              {/* 分類廳館木牌標頭（附古典黃銅索引飾條） */}
               <div
-                className={`p-5 md:px-7 flex flex-col md:flex-row md:items-center justify-between gap-4 text-white transition-all ${
+                className={`relative p-5 md:px-7 flex flex-col md:flex-row md:items-center justify-between gap-4 text-white transition-all ${
                   isCollapsed ? 'rounded-2xl' : ''
                 }`}
                 style={{
-                  background: `linear-gradient(135deg, ${category.themeColor} 0%, #2B1B11 100%)`,
+                  background: `radial-gradient(ellipse 65% 110% at 92% 0%, rgba(241, 211, 162, 0.2), transparent 62%), linear-gradient(135deg, ${category.themeColor} 0%, #2B1B11 100%)`,
                 }}
               >
+                <div className="pointer-events-none absolute bottom-0 inset-x-0 h-[1.5px] library-brass-trim" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start gap-3.5 sm:gap-4">
                     {/* (2) 館藏分類圖示與其正下方的「收合」功能 */}
@@ -2631,10 +2643,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
               </div>
 
-              {/* 書架展示層（支援一鍵收合，收合時隱藏書架與底座橫樑） */}
+              {/* 書架展示層（內凹實木書櫃展架視覺，支援一鍵收合） */}
               {!isCollapsed && (
                 <>
-                  <div className="p-6 pb-4 bg-gradient-to-b from-[#F8F3E8] to-[#EFE6D5]">
+                  <div className="p-6 pb-5 library-showcase-alcove">
                 {filteredCategoryItems.length === 0 ? (
                   <div className="py-10 text-center border-2 border-dashed border-[#D5C5AE] rounded-xl bg-[#FAF6EE]">
                     <p className="text-[#7A6855] text-sm mb-3">
@@ -2685,11 +2697,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 : 'bg-[#FFFDF9] border border-[#DFD2BE] hover:border-[#2E5A44] hover:-translate-y-1.5'
                             }`}
                           >
-                            {/* 左側精裝書背裝飾條 */}
+                            {/* 左側精裝書背裝飾條（含浮雕壓線與燙金書脊細線） */}
                             <div
-                              className="absolute left-0 top-0 bottom-0 w-3 z-10"
+                              className="absolute left-0 top-0 bottom-0 w-3.5 z-10 shadow-inner"
                               style={{ backgroundColor: isSelected ? '#2E5A44' : category.themeColor }}
-                            />
+                            >
+                              <div className="absolute inset-y-0 right-0 w-[1px] bg-black/30" />
+                              <div className="absolute top-3 left-0.5 right-0.5 h-[1.5px] bg-[#F1D3A2]/65" />
+                              <div className="absolute bottom-3 left-0.5 right-0.5 h-[1.5px] bg-[#F1D3A2]/65" />
+                            </div>
 
                             {/* 封面圖與快速播放按鈕 */}
                             <div className="relative h-44 w-full pl-3 overflow-hidden bg-[#2C221E]">
@@ -2903,8 +2919,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 )}
               </div>
 
-              {/* 實體木質書架底座橫樑視覺 */}
-              <div className="h-4 wood-shelf" />
+              {/* 實體胡桃木質書架底座橫樑視覺（含中央黃銅館牌飾條） */}
+              <div className="h-5 wood-shelf flex items-center justify-center">
+                <div className="w-24 h-1 rounded-full bg-gradient-to-r from-transparent via-[#F1D3A2]/65 to-transparent" />
+              </div>
             </>
           )}
         </section>

@@ -1,33 +1,226 @@
 @import "tailwindcss";
 
+:root {
+  --in-oklab: ;
+  --scrollbar-thumb: #8B5A2B;
+  --scrollbar-track: #EFE6D5;
+  --library-walnut-deep: #241710;
+  --library-walnut-mid: #3B2619;
+  --library-walnut-light: #5A3B27;
+  --library-brass: #D4A373;
+  --library-brass-bright: #F1D3A2;
+  --library-parchment: #F6F1E7;
+  --library-cream: #FFFDF8;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
+}
+
 @layer base {
+  html {
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scrollbar-width: thin;
+  }
+
   body {
     font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #F6F1E7;
+    line-height: 1.5;
+    background-color: var(--library-parchment);
+    background-image:
+      radial-gradient(circle at 18% 8%, rgba(212, 163, 115, 0.16), transparent 42%),
+      radial-gradient(circle at 86% 24%, rgba(139, 90, 43, 0.08), transparent 46%),
+      radial-gradient(rgba(139, 90, 43, 0.09) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 26px 26px;
+    background-attachment: fixed;
     color: #2C221E;
   }
 
   h1, h2, h3, .font-serif-tc {
     font-family: 'Noto Serif TC', Georgia, serif;
   }
+
+  h1, h2 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
 }
 
-/* Custom library bookshelf wood textures & shadows */
+/* Custom library scrollbars with high-contrast walnut thumb & parchment track */
+.library-scroller,
+.overflow-y-auto,
+.overflow-x-auto {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  html,
+  .library-scroller,
+  .overflow-y-auto,
+  .overflow-x-auto {
+    scrollbar-width: auto;
+  }
+
+  html::-webkit-scrollbar,
+  .library-scroller::-webkit-scrollbar,
+  .overflow-y-auto::-webkit-scrollbar,
+  .overflow-x-auto::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  html::-webkit-scrollbar-thumb,
+  .library-scroller::-webkit-scrollbar-thumb,
+  .overflow-y-auto::-webkit-scrollbar-thumb,
+  .overflow-x-auto::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  html::-webkit-scrollbar-track,
+  .library-scroller::-webkit-scrollbar-track,
+  .overflow-y-auto::-webkit-scrollbar-track,
+  .overflow-x-auto::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+/* 圖書館頂部實木簷飾與頁尾底座 */
+.library-header-wood {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.018) 0 2px,
+      transparent 2px 14px
+    ),
+    linear-gradient(180deg var(--in-oklab), #2D1D14 0%, #22150E 65%, #1B100A 100%);
+  box-shadow:
+    0 6px 22px -6px rgba(27, 16, 10, 0.55),
+    inset 0 -1px 0 rgba(212, 163, 115, 0.28);
+}
+
+.library-brass-trim {
+  background: linear-gradient(
+    90deg var(--in-oklab),
+    transparent 0%,
+    rgba(212, 163, 115, 0.45) 18%,
+    rgba(241, 211, 162, 0.9) 50%,
+    rgba(212, 163, 115, 0.45) 82%,
+    transparent 100%
+  );
+}
+
+/* 圖書館大廳迎賓匾額背景（暖色閱讀燈光暈 + 拱廊木紋層次） */
+.library-hero-hall {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 65% 85% at 88% 15%, rgba(241, 211, 162, 0.22), transparent 65%),
+    radial-gradient(ellipse 55% 75% at 12% 90%, rgba(212, 163, 115, 0.16), transparent 60%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 240, 215, 0.025) 0 1px,
+      transparent 1px 28px
+    ),
+    linear-gradient(135deg var(--in-oklab), #261811 0%, #3E281C 52%, #5A3A27 100%);
+  box-shadow:
+    0 20px 36px -14px rgba(36, 23, 16, 0.48),
+    0 6px 14px -4px rgba(36, 23, 16, 0.28),
+    inset 0 1px 0 rgba(241, 211, 162, 0.3);
+}
+
+/* 實體胡桃木書架橫樑（帶木紋與黃銅飾邊） */
 .wood-shelf {
-  background: linear-gradient(180deg, #4A3222 0%, #3A2518 65%, #2B1B11 100%);
-  box-shadow: 0 8px 16px -4px rgba(43, 27, 17, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.12);
+  position: relative;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 236, 209, 0.04) 0 3px,
+      rgba(0, 0, 0, 0.05) 3px 9px,
+      transparent 9px 22px
+    ),
+    linear-gradient(180deg var(--in-oklab), #62422D 0%, #4A3121 26%, #362216 74%, #24160E 100%);
+  box-shadow:
+    0 10px 20px -4px rgba(36, 22, 14, 0.46),
+    inset 0 2px 2px rgba(241, 211, 162, 0.28),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.45);
 }
 
+.wood-shelf-thin {
+  height: 10px;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 236, 209, 0.04) 0 3px,
+      transparent 3px 18px
+    ),
+    linear-gradient(180deg var(--in-oklab), #5B3D29 0%, #3F291B 58%, #281910 100%);
+  box-shadow:
+    0 6px 12px -4px rgba(36, 22, 14, 0.38),
+    inset 0 1px 1px rgba(241, 211, 162, 0.3);
+}
+
+/* 內凹實木書櫃展架背板（模擬書櫃內層暖光與層架陰影） */
+.library-showcase-alcove {
+  background:
+    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(255, 250, 238, 0.85), transparent 72%),
+    linear-gradient(180deg var(--in-oklab), #F5EEE1 0%, #EFE5D3 62%, #E7D9C2 100%);
+  box-shadow:
+    inset 0 10px 18px -10px rgba(43, 27, 17, 0.22),
+    inset 0 -10px 16px -10px rgba(43, 27, 17, 0.24);
+}
+
+/* 精裝書冊立體書背與書頁邊緣質感 */
 .book-spine-effect {
   box-shadow:
-    inset 6px 0 12px -4px rgba(0, 0, 0, 0.35),
-    inset -2px 0 4px rgba(255, 255, 255, 0.25),
-    4px 6px 14px rgba(44, 34, 30, 0.16);
+    inset 14px 0 14px -10px rgba(24, 14, 8, 0.34),
+    inset 16px 0 0 -14px rgba(241, 211, 162, 0.55),
+    inset -3px 0 0 rgba(242, 233, 216, 0.9),
+    inset -4px 0 0 rgba(186, 165, 134, 0.45),
+    0 2px 4px rgba(44, 34, 30, 0.08),
+    0 10px 20px -8px rgba(44, 34, 30, 0.22);
 }
 
+.book-spine-effect:hover {
+  box-shadow:
+    inset 14px 0 14px -10px rgba(24, 14, 8, 0.38),
+    inset 16px 0 0 -14px rgba(241, 211, 162, 0.72),
+    inset -3px 0 0 rgba(242, 233, 216, 0.95),
+    inset -4px 0 0 rgba(186, 165, 134, 0.5),
+    0 6px 12px rgba(44, 34, 30, 0.1),
+    0 18px 28px -10px rgba(44, 34, 30, 0.28);
+}
+
+/* 典藏羊皮紙卡片質感（多層柔和陰影 + 內緣高光） */
 .parchment-card {
-  background: linear-gradient(145deg, #FFFDF9 0%, #F7F1E5 100%);
-  border: 1px solid #E5D9C5;
+  background: linear-gradient(155deg var(--in-oklab), #FFFDF9 0%, #FAF4E8 60%, #F4EBDC 100%);
+  border: 1px solid #DFCEB4;
+  box-shadow:
+    0 1px 2px rgba(44, 34, 30, 0.05),
+    0 8px 20px -10px rgba(72, 48, 30, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* 藏書票雙線銅框裝飾 */
+.bookplate-frame {
+  box-shadow:
+    inset 0 0 0 1px rgba(212, 163, 115, 0.34),
+    inset 0 0 0 5px transparent,
+    inset 0 0 0 6px rgba(212, 163, 115, 0.18);
+}
+
+/* 廳館黃銅索引牌 */
+.brass-plaque {
+  background: linear-gradient(135deg var(--in-oklab), rgba(241, 211, 162, 0.22) 0%, rgba(139, 90, 43, 0.32) 100%);
+  border: 1px solid rgba(241, 211, 162, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 231, 0.25);
 }
 
 /* 語音檔卡片檔名過長跑馬燈動畫 */

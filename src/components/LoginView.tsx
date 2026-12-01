@@ -72,18 +72,19 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess, onGuestLog
       <div className="absolute top-1/4 -left-32 w-96 h-96 bg-[#D4A373]/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-[#8B5A2B]/15 rounded-full blur-3xl pointer-events-none" />
 
-      {/* 主登入羊皮紙卡片 */}
-      <div className="relative w-full max-w-md bg-[#FFFDF9] border border-[#D8C8B0] rounded-3xl shadow-2xl p-6 sm:p-8 backdrop-blur-md z-10 ring-1 ring-[#8B5A2B]/10">
+      {/* 主登入藏書票羊皮紙卡片 */}
+      <div className="relative w-full max-w-md parchment-card bookplate-frame border-[#CBB597] rounded-3xl shadow-2xl p-6 sm:p-8 backdrop-blur-md z-10">
+        <div className="pointer-events-none absolute top-0 left-10 right-10 h-[2px] library-brass-trim" />
         {/* 卡片頂部圖標與標題 */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#8B5A2B] to-[#5C3A1B] text-[#FAF5EC] shadow-lg shadow-[#5C3A1B]/30 mb-4 ring-4 ring-[#D4A373]/30">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#9E6A38] via-[#7A4B22] to-[#4A2C13] text-[#FAF5EC] shadow-lg shadow-[#5C3A1B]/30 mb-4 ring-4 ring-[#D4A373]/35">
             {getCategoryIcon(loginConfig.icon, 'w-8 h-8 stroke-[2.2]')}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-serif-tc font-bold text-[#2C221E] tracking-wide">
+          <h1 className="text-2xl sm:text-3xl font-serif-tc font-bold text-[#2C221E] tracking-wider">
             {loginConfig.title || '有聲書樓放映閣'}
           </h1>
-          <p className="text-xs sm:text-sm text-[#8B5A2B] mt-1.5 font-mono tracking-wider font-semibold">
-            SOUNDBOOK PAVILION • 安全存取驗證
+          <p className="text-xs sm:text-sm text-[#8B5A2B] mt-1.5 font-mono tracking-[0.14em] font-semibold">
+            EX LIBRIS · SOUNDBOOK PAVILION
           </p>
         </div>
 

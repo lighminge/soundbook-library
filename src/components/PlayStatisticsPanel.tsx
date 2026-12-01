@@ -646,7 +646,7 @@ export const PlayStatisticsPanel: React.FC<PlayStatisticsPanelProps> = ({
     : null;
 
   return (
-    <div className="bg-[#FFFDF9] border border-[#DECGB4] rounded-2xl shadow-md overflow-hidden">
+    <div className="bg-[#FFFDF9] border border-[#D8C5A8] rounded-2xl shadow-md overflow-hidden">
       {/* 分頁標頭 */}
       <div className="px-6 py-4 bg-[#FAF4E8] border-b border-[#E5D9C5] space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

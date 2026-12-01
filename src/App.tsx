@@ -669,30 +669,35 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F1E7] text-[#2C221E]">
-      {/* 頂部圖書館導覽列 */}
-      <header className="sticky top-0 z-40 w-full bg-[#261A13] text-[#FAF5EC] border-b border-[#4A3427] shadow-md">
+    <div className="min-h-screen flex flex-col text-[#2C221E]">
+      {/* 頂部圖書館實木簷飾導覽列 */}
+      <header className="sticky top-0 z-40 w-full library-header-wood text-[#FAF5EC]">
         <div className="w-full px-3 sm:px-5 lg:px-6 min-h-18 py-2.5 flex flex-wrap items-center justify-start gap-2.5 sm:gap-3.5">
-          {/* 左側品牌標誌（與所有上方功能按鈕相同文字大小） */}
+          {/* 左側品牌藏書徽章（與所有上方功能按鈕相同文字大小） */}
           <div
             onClick={() => setActiveTab('dashboard')}
-            className="flex items-center gap-2.5 cursor-pointer shrink-0 mr-1"
+            className="flex items-center gap-2.5 cursor-pointer shrink-0 mr-1 group"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#D4A373] to-[#8B5A2B] flex items-center justify-center text-[#261A13] shadow-inner shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F1D3A2] via-[#D4A373] to-[#8B5A2B] flex items-center justify-center text-[#241710] shadow-md ring-1 ring-[#F5DFC0]/60 group-hover:scale-105 transition-transform shrink-0">
               <Library className="w-5 h-5 stroke-[2.2]" />
             </div>
-            <span className="font-bold font-serif-tc text-base sm:text-lg tracking-wider text-[#FAF5EC] whitespace-nowrap">
-              聲書閣
-            </span>
+            <div className="flex flex-col leading-tight">
+              <span className="font-bold font-serif-tc text-base sm:text-lg tracking-widest text-[#FAF5EC] whitespace-nowrap">
+                聲書閣
+              </span>
+              <span className="hidden xl:block text-[10px] tracking-[0.2em] text-[#D4A373]/90 font-serif-tc">
+                SOUNDBOOK PAVILION
+              </span>
+            </div>
           </div>
 
           {/* 主功能切換頁籤 (桌面版，靠左對齊，加大文字尺寸) */}
-          <nav className="hidden lg:flex flex-wrap items-center gap-1.5 bg-[#1B120D] p-1.5 rounded-xl border border-[#3E2C22]">
+          <nav className="hidden lg:flex flex-wrap items-center gap-1.5 bg-[#180F0A]/90 p-1.5 rounded-xl border border-[#4A3427]/80 shadow-inner">
             <button
               onClick={() => setActiveTab('dashboard')}
               className={`px-3.5 py-2 rounded-lg font-bold font-serif-tc text-base sm:text-lg tracking-wide flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                 activeTab === 'dashboard'
-                  ? 'bg-[#D4A373] text-[#261A13] shadow-sm'
+                  ? 'bg-gradient-to-b from-[#E7BF8F] to-[#C8935A] text-[#23160F] shadow-sm ring-1 ring-[#F5DFC0]/60'
                   : 'text-[#E6D7C3] hover:bg-white/10'
               }`}
             >
@@ -709,7 +714,7 @@ export function App() {
               }}
               className={`px-3.5 py-2 rounded-lg font-bold font-serif-tc text-base sm:text-lg tracking-wide flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                 activeTab === 'screening'
-                  ? 'bg-[#D4A373] text-[#261A13] shadow-sm'
+                  ? 'bg-gradient-to-b from-[#E7BF8F] to-[#C8935A] text-[#23160F] shadow-sm ring-1 ring-[#F5DFC0]/60'
                   : 'text-[#E6D7C3] hover:bg-white/10'
               }`}
             >
@@ -726,7 +731,7 @@ export function App() {
                   }}
                   className={`px-3.5 py-2 rounded-lg font-bold font-serif-tc text-base sm:text-lg tracking-wide flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                     activeTab === 'library'
-                      ? 'bg-[#D4A373] text-[#261A13] shadow-sm'
+                      ? 'bg-gradient-to-b from-[#E7BF8F] to-[#C8935A] text-[#23160F] shadow-sm ring-1 ring-[#F5DFC0]/60'
                       : 'text-[#E6D7C3] hover:bg-white/10'
                   }`}
                 >
@@ -738,7 +743,7 @@ export function App() {
                   onClick={() => setActiveTab('catalog')}
                   className={`px-3.5 py-2 rounded-lg font-bold font-serif-tc text-base sm:text-lg tracking-wide flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                     activeTab === 'catalog'
-                      ? 'bg-[#D4A373] text-[#261A13] shadow-sm'
+                      ? 'bg-gradient-to-b from-[#E7BF8F] to-[#C8935A] text-[#23160F] shadow-sm ring-1 ring-[#F5DFC0]/60'
                       : 'text-[#E6D7C3] hover:bg-white/10'
                   }`}
                 >
@@ -1030,15 +1035,18 @@ export function App() {
         )}
       </main>
 
-      {/* 頁尾資訊 */}
-      <footer className="bg-[#261A13] text-[#C8B5A0] border-t border-[#4A3427] py-5 px-4 text-xs">
+      {/* 頁尾資訊（圖書館木質底座與黃銅飾線） */}
+      <footer className="library-header-wood text-[#C8B5A0] border-t border-[#5A3B27] py-6 px-4 text-xs relative">
+        <div className="absolute top-0 inset-x-0 h-[1.5px] library-brass-trim pointer-events-none" />
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Library className="w-4 h-4 text-[#D4A373]" />
-            <span className="font-serif-tc font-semibold text-[#FAF5EC]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-[#D4A373]/15 border border-[#D4A373]/40 flex items-center justify-center">
+              <Library className="w-4 h-4 text-[#F1D3A2]" />
+            </div>
+            <span className="font-serif-tc font-bold text-[#FAF5EC] tracking-wider">
               聲書閣 SoundBook Pavilion
             </span>
-            <span>— 數位有聲圖書館典藏系統</span>
+            <span className="text-[#C8B5A0]/80">— 典藏數位有聲圖書館</span>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-[11px]">
             <span className="flex items-center gap-1">
