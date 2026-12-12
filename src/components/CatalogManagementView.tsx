@@ -896,6 +896,23 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
     );
   };
 
+  // 切換單筆語音檔的「開放訪客瀏覽」狀態（預設值為開啟 allowGuest !== false）
+  const handleToggleAudioItemGuestAccess = async (item: AudioItem) => {
+    const currentAllowed = item.allowGuest !== false;
+    const nextAllowGuest = !currentAllowed;
+    const updatedItem: AudioItem = {
+      ...item,
+      allowGuest: nextAllowGuest,
+      updatedAt: new Date().toISOString(),
+    };
+    await onSaveAudioItem(updatedItem);
+    showToast(
+      nextAllowGuest
+        ? `✅ 已為語音檔「${item.title}」開啟「開放訪客瀏覽」！`
+        : `🔒 已關閉語音檔「${item.title}」的訪客瀏覽權限（僅限登入人員觀看）！`
+    );
+  };
+
   const handleMoveCategoryOrder = async (index: number, direction: 'up' | 'down') => {
     const targetIdx = direction === 'up' ? index - 1 : index + 1;
     if (targetIdx < 0 || targetIdx >= categories.length) return;
@@ -2837,6 +2854,51 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                         </div>
                       </div>
                     </div>
+
+                    {/* 第四列：單筆語音檔「開放訪客瀏覽」設定列（預設值為開啟） */}
+                    {(() => {
+                      const itemAllowGuest = item.allowGuest !== false;
+                      const parentCatAllowsGuest = Boolean(currentCat?.allowGuest);
+                      return (
+                        <div
+                          className={`px-3 py-2 rounded-xl border transition-colors ${
+                            itemAllowGuest
+                              ? 'bg-emerald-50/80 border-emerald-300'
+                              : 'bg-[#FAF6EE] border-[#E5D9C5]'
+                          }`}
+                        >
+                          <label className="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none">
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={itemAllowGuest}
+                                onChange={() => handleToggleAudioItemGuestAccess(item)}
+                                className="w-4 h-4 rounded accent-[#2E5A44] cursor-pointer shrink-0"
+                              />
+                              <span className="text-xs font-bold text-[#2C221E]">
+                                開放訪客瀏覽
+                              </span>
+                              <span className="text-[11px] text-[#6E5D4F]">
+                                {itemAllowGuest
+                                  ? parentCatAllowsGuest
+                                    ? '（已開啟：訪客登入與分享連結皆可瀏覽播放此語音檔）'
+                                    : '（本語音檔已開啟；若要讓訪客看見，其所屬館藏分類也需開啟訪客瀏覽）'
+                                  : '（已關閉：僅限系統登入帳號觀看，訪客與分享免密無法瀏覽）'}
+                              </span>
+                            </div>
+                            <span
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
+                                itemAllowGuest
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-[#E5D9C5] text-[#5C3A1B]'
+                              }`}
+                            >
+                              {itemAllowGuest ? '已開啟' : '已關閉'}
+                            </span>
+                          </label>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* 卡片下半部：左欄「館藏說明內容編輯」+ 右欄「類別標籤設定」（兩區塊底部貼齊對齊） */}
@@ -4356,20 +4418,24 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
               </div>
 
               {/* 訪客瀏覽權限狀態說明 */}
-              {Boolean(shareModalItem.category?.allowGuest) ? (
+              {Boolean(shareModalItem.category?.allowGuest) && shareModalItem.item.allowGuest !== false ? (
                 <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span className="text-[11px] leading-relaxed">
-                    此分類已勾選「開放訪客瀏覽」。收到分享連結之人員<strong>無需帳號密碼，點擊即可直接觀看放映</strong>！
+                    此分類與語音檔皆已開啟「開放訪客瀏覽」。收到分享連結之人員<strong>無需帳號密碼，點擊即可直接觀看放映</strong>！
                   </span>
                 </div>
               ) : (
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2.5">
                   <Lock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                   <div className="space-y-0.5 leading-relaxed">
-                    <p className="font-bold">此作品所屬分類「未開放訪客瀏覽」</p>
+                    <p className="font-bold">
+                      {!shareModalItem.category?.allowGuest
+                        ? '此作品所屬分類「未開放訪客瀏覽」'
+                        : '此語音檔已關閉「開放訪客瀏覽」'}
+                    </p>
                     <p className="text-[11px] text-amber-800">
-                      收到此分享網址的人員，<strong>必須登入具備權限之系統帳號</strong>方可觀看放映；訪客將無法存取此作品。若欲允許其他人免密直接觀看，請開啟該分類之「開放訪客瀏覽」。
+                      收到此分享網址的人員，<strong>必須登入具備權限之系統帳號</strong>方可觀看放映；訪客將無法存取此作品。若欲允許其他人免密直接觀看，請開啟該分類與此語音檔之「開放訪客瀏覽」。
                     </p>
                   </div>
                 </div>

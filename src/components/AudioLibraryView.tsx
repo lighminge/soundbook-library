@@ -240,9 +240,9 @@ export const AudioLibraryView: React.FC<AudioLibraryViewProps> = ({
   const [audioSearchTag, setAudioSearchTag] = useState('');
   const [audioSearchDesc, setAudioSearchDesc] = useState('');
 
-  // 「語音檔案編輯與館藏管理」清單排序狀態 (依檔案名稱、上傳日期、館藏分類；由小到大、由大到小)
-  const [audioSortBy, setAudioSortBy] = useState<'title' | 'createdAt' | 'category'>('title');
-  const [audioSortOrder, setAudioSortOrder] = useState<'asc' | 'desc'>('asc');
+  // 「語音檔案編輯與館藏管理」清單排序狀態 (預設：依上傳日期由大到小；可選檔案名稱、上傳日期、館藏分類；由小到大、由大到小)
+  const [audioSortBy, setAudioSortBy] = useState<'title' | 'createdAt' | 'category'>('createdAt');
+  const [audioSortOrder, setAudioSortOrder] = useState<'asc' | 'desc'>('desc');
 
   // 「語音檔案編輯與館藏管理」清單分頁狀態 (以 10 的倍數選取)
   const [audioListPageSize, setAudioListPageSize] = useState<number>(10);
@@ -533,6 +533,9 @@ export const AudioLibraryView: React.FC<AudioLibraryViewProps> = ({
     const finalMimeType = overrideMeta?.mimeType ?? itemMimeType;
     const finalFileSize = overrideMeta?.fileSize ?? itemFileSize;
 
+    const existingForGuest = audioItems.find((a) => a.id === formId);
+    const resolvedAllowGuest = existingForGuest ? existingForGuest.allowGuest !== false : true;
+
     const itemToSave: AudioItem = {
       id: formId,
       title: finalTitle,
@@ -557,6 +560,7 @@ export const AudioLibraryView: React.FC<AudioLibraryViewProps> = ({
         textContent: serializeSrtSegments(finalSegments),
         slides: finalSlides,
       },
+      allowGuest: resolvedAllowGuest,
       createdAt: itemCreatedAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -1050,6 +1054,7 @@ export const AudioLibraryView: React.FC<AudioLibraryViewProps> = ({
             },
           ],
         },
+        allowGuest: true,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };

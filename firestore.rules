@@ -48,6 +48,7 @@ rules_version = '2';
 //           - endTimestampSec: number (optional, 0..86400)
 //           - startSegmentIndex: number (optional, 1..10000)
 //           - endSegmentIndex: number (optional, 1..10000)
+//   - allowGuest: bool (optional) - Whether guest users can access/view this individual audio item (defaults to true when omitted)
 //   - createdAt: string (required, ISO 8601 format, <= 64 chars) - Creation timestamp string
 //   - updatedAt: string (required, ISO 8601 format, <= 64 chars) - Last update timestamp string
 //
@@ -311,6 +312,7 @@ service cloud.firestore {
         'coverImageDriveId',
         'coverImageUrl',
         'playbackDisplay',
+        'allowGuest',
         'createdAt',
         'updatedAt'
       ];
@@ -332,6 +334,7 @@ service cloud.firestore {
         isValidOptionalString('coverImageDriveId', 0, 256) &&
         isValidMediaUrl(data.coverImageUrl) &&
         isValidPlaybackDisplay(data.playbackDisplay) &&
+        (!('allowGuest' in data) || data.allowGuest is bool) &&
         isValidDateString(data.createdAt) &&
         isValidDateString(data.updatedAt);
     }

@@ -43,6 +43,8 @@ export interface AudioItem {
   coverImageDriveId?: string;
   coverImageUrl: string;
   playbackDisplay: PlaybackDisplay;
+  /** 是否開放訪客瀏覽此語音檔（預設為 true 開啟；關閉後訪客無法於總覽、放映室或分享連結瀏覽） */
+  allowGuest?: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -202,10 +202,12 @@ export function App() {
     if (audioIdFromUrl) {
       const target = res.audioItems.find((i) => i.id === audioIdFromUrl);
       const targetCat = target ? res.categories.find((c) => c.id === target.categoryId) : null;
-      const isAllowedForGuest = Boolean(targetCat?.allowGuest);
+      const isCatAllowed = Boolean(targetCat?.allowGuest);
+      const isItemAllowed = target ? target.allowGuest !== false : false;
+      const isAllowedForGuest = isCatAllowed && isItemAllowed;
 
       if (target && isAllowedForGuest) {
-        // 該作品所屬分類已勾選「開放訪客瀏覽」：若尚未登入，自動為其以訪客登入，直接觀看放映
+        // 該作品與所屬分類皆已開啟「開放訪客瀏覽」：若尚未登入，自動為其以訪客登入，直接觀看放映
         if (!getCurrentSessionUser()) {
           const guest = loginAsGuest({
             isSharedLink: true,
@@ -242,17 +244,20 @@ export function App() {
         setIsVerifyingShareAccess(false);
         return;
       } else if (target && !isAllowedForGuest) {
-        // 該作品所屬分類「未開放訪客瀏覽」！嚴格禁止訪客直接存取
+        // 該作品本身或所屬分類「未開放訪客瀏覽」！嚴格禁止訪客直接存取
+        const restrictionTargetLabel = !isCatAllowed
+          ? `所屬分類「${targetCat?.name || '未指定'}」未開放訪客瀏覽`
+          : '已設定為未開放訪客瀏覽';
         const sessionUser = getCurrentSessionUser();
         if (!sessionUser) {
           // 未登入者：維持未登入狀態，顯示登入驗證畫面要求登入授權人員帳號
           setSharedRestrictedNotice(
-            `您透過分享連結存取的作品《${target.title}》所屬分類「${targetCat?.name || '未指定'}」未開放訪客瀏覽，請先登入具備權限之人員帳號後觀看放映。`
+            `您透過分享連結存取的作品《${target.title}》${restrictionTargetLabel}，請先登入具備權限之人員帳號後觀看放映。`
           );
         } else if (sessionUser.isGuest) {
           // 目前為訪客身分：提示未開放訪客瀏覽
           setSharedRestrictedNotice(
-            `此語音作品《${target.title}》所屬分類「${targetCat?.name || '未指定'}」未開放訪客瀏覽，請登出訪客並使用授權人員帳號登入。`
+            `此語音作品《${target.title}》${restrictionTargetLabel}，請登出訪客並使用授權人員帳號登入。`
           );
         } else {
           // 已登入的人員/管理員：擁有存取權限，正常播放
@@ -343,7 +348,7 @@ export function App() {
   const visibleAudioItemsForUser = React.useMemo(() => {
     if (!isGuest) return audioItems;
     const allowedCatIds = new Set(visibleCategoriesForUser.map((c) => c.id));
-    return audioItems.filter((a) => allowedCatIds.has(a.categoryId));
+    return audioItems.filter((a) => allowedCatIds.has(a.categoryId) && a.allowGuest !== false);
   }, [isGuest, audioItems, visibleCategoriesForUser]);
 
   useEffect(() => {
