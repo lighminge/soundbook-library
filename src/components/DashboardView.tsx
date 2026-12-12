@@ -1,120 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen,
-  Landmark,
   Compass,
-  Feather,
-  Music,
-  Globe,
-  Mic,
   Headphones,
   Sparkles,
-  Heart,
-  Star,
-  Award,
-  Scroll,
-  GraduationCap,
-  Palette,
-  Film,
-  Coffee,
-  Sun,
-  Moon,
-  Trees,
-  Book,
-  Bookmark,
-  Crown,
-  Gem,
-  Flame,
-  Cloud,
-  Umbrella,
-  Anchor,
-  Ship,
-  Plane,
-  Train,
-  Car,
-  Bike,
-  Camera,
-  Video,
-  Radio,
-  Tv,
-  Speaker,
-  Bell,
-  Gift,
-  Key,
   Lock,
-  Shield,
-  Trophy,
-  Flag,
-  Map,
-  Navigation,
-  Mountain,
-  Flower2,
-  Leaf,
   Library,
-  BookMarked,
-  NotebookPen,
-  FileText,
-  FileAudio,
-  Disc,
-  Volume2,
-  Podcast,
-  Theater,
-  Clapperboard,
-  Brush,
-  PenTool,
-  Wand2,
-  Lightbulb,
-  Brain,
-  Atom,
-  Microscope,
-  Telescope,
-  Rocket,
-  Orbit,
-  Sunrise,
-  Sunset,
-  Rainbow,
-  Snowflake,
-  Wind,
-  Waves,
-  Droplets,
-  Sprout,
-  TreePine,
-  Bird,
-  Fish,
-  Cat,
-  Dog,
-  Rabbit,
-  Squirrel,
-  Turtle,
-  Bug,
-  Shell,
-  Castle,
-  Church,
-  Building2,
-  Home,
-  Tent,
-  Compass as CompassIcon,
-  Hourglass,
-  Watch,
   Calendar,
   Mail,
-  Send,
-  MessageCircle,
-  Smile,
-  ThumbsUp,
-  Handshake,
-  Users,
-  Sparkle,
-  Medal,
-  Target,
-  Puzzle,
-  Gamepad2,
   Play,
   Edit3,
   Plus,
   Clock,
-  HardDrive,
-  Database,
   FolderPlus,
   ChevronLeft,
   ChevronRight,
@@ -361,211 +257,176 @@ interface DashboardViewProps {
   isGuest?: boolean;
 }
 
-export function getCategoryIcon(iconName: string, className = 'w-5 h-5') {
-  switch (iconName) {
-    case 'Landmark':
-      return <Landmark className={className} />;
-    case 'Compass':
-      return <Compass className={className} />;
-    case 'Feather':
-      return <Feather className={className} />;
-    case 'Music':
-      return <Music className={className} />;
-    case 'Globe':
-      return <Globe className={className} />;
-    case 'Mic':
-      return <Mic className={className} />;
-    case 'Headphones':
-      return <Headphones className={className} />;
-    case 'Sparkles':
-      return <Sparkles className={className} />;
-    case 'Heart':
-      return <Heart className={className} />;
-    case 'Star':
-      return <Star className={className} />;
-    case 'Award':
-      return <Award className={className} />;
-    case 'Scroll':
-      return <Scroll className={className} />;
-    case 'GraduationCap':
-      return <GraduationCap className={className} />;
-    case 'Palette':
-      return <Palette className={className} />;
-    case 'Film':
-      return <Film className={className} />;
-    case 'Coffee':
-      return <Coffee className={className} />;
-    case 'Sun':
-      return <Sun className={className} />;
-    case 'Moon':
-      return <Moon className={className} />;
-    case 'Trees':
-      return <Trees className={className} />;
-    case 'Book':
-      return <Book className={className} />;
-    case 'Bookmark':
-      return <Bookmark className={className} />;
-    case 'Crown':
-      return <Crown className={className} />;
-    case 'Gem':
-      return <Gem className={className} />;
-    case 'Flame':
-      return <Flame className={className} />;
-    case 'Cloud':
-      return <Cloud className={className} />;
-    case 'Umbrella':
-      return <Umbrella className={className} />;
-    case 'Anchor':
-      return <Anchor className={className} />;
-    case 'Ship':
-      return <Ship className={className} />;
-    case 'Plane':
-      return <Plane className={className} />;
-    case 'Train':
-      return <Train className={className} />;
-    case 'Car':
-      return <Car className={className} />;
-    case 'Bike':
-      return <Bike className={className} />;
-    case 'Camera':
-      return <Camera className={className} />;
-    case 'Video':
-      return <Video className={className} />;
-    case 'Radio':
-      return <Radio className={className} />;
-    case 'Tv':
-      return <Tv className={className} />;
-    case 'Speaker':
-      return <Speaker className={className} />;
-    case 'Bell':
-      return <Bell className={className} />;
-    case 'Gift':
-      return <Gift className={className} />;
-    case 'Key':
-      return <Key className={className} />;
-    case 'Lock':
-      return <Lock className={className} />;
-    case 'Shield':
-      return <Shield className={className} />;
-    case 'Trophy':
-      return <Trophy className={className} />;
-    case 'Flag':
-      return <Flag className={className} />;
-    case 'Map':
-      return <Map className={className} />;
-    case 'Navigation':
-      return <Navigation className={className} />;
-    case 'Mountain':
-      return <Mountain className={className} />;
-    case 'Flower2':
-      return <Flower2 className={className} />;
-    case 'Leaf':
-      return <Leaf className={className} />;
-    case 'Library':
-      return <Library className={className} />;
-    case 'BookMarked':
-      return <BookMarked className={className} />;
-    case 'NotebookPen':
-      return <NotebookPen className={className} />;
-    case 'FileText':
-      return <FileText className={className} />;
-    case 'FileAudio':
-      return <FileAudio className={className} />;
-    case 'Disc':
-      return <Disc className={className} />;
-    case 'Volume2':
-      return <Volume2 className={className} />;
-    case 'Podcast':
-      return <Podcast className={className} />;
-    case 'Theater':
-      return <Theater className={className} />;
-    case 'Clapperboard':
-      return <Clapperboard className={className} />;
-    case 'Brush':
-      return <Brush className={className} />;
-    case 'PenTool':
-      return <PenTool className={className} />;
-    case 'Wand2':
-      return <Wand2 className={className} />;
-    case 'Lightbulb':
-      return <Lightbulb className={className} />;
-    case 'Brain':
-      return <Brain className={className} />;
-    case 'Atom':
-      return <Atom className={className} />;
-    case 'Microscope':
-      return <Microscope className={className} />;
-    case 'Telescope':
-      return <Telescope className={className} />;
-    case 'Rocket':
-      return <Rocket className={className} />;
-    case 'Orbit':
-      return <Orbit className={className} />;
-    case 'Sunrise':
-      return <Sunrise className={className} />;
-    case 'Sunset':
-      return <Sunset className={className} />;
-    case 'Rainbow':
-      return <Rainbow className={className} />;
-    case 'Snowflake':
-      return <Snowflake className={className} />;
-    case 'Wind':
-      return <Wind className={className} />;
-    case 'Waves':
-      return <Waves className={className} />;
-    case 'Droplets':
-      return <Droplets className={className} />;
-    case 'Sprout':
-      return <Sprout className={className} />;
-    case 'TreePine':
-      return <TreePine className={className} />;
-    case 'Bird':
-      return <Bird className={className} />;
-    case 'Fish':
-      return <Fish className={className} />;
-    case 'Cat':
-      return <Cat className={className} />;
-    case 'Dog':
-      return <Dog className={className} />;
-    case 'Rabbit':
-      return <Rabbit className={className} />;
-    case 'Squirrel':
-      return <Squirrel className={className} />;
-    case 'Turtle':
-      return <Turtle className={className} />;
-    case 'Bug':
-      return <Bug className={className} />;
-    case 'Shell':
-      return <Shell className={className} />;
-    case 'Castle':
-      return <Castle className={className} />;
-    case 'Church':
-      return <Church className={className} />;
-    case 'Building2':
-      return <Building2 className={className} />;
-    case 'Home':
-      return <Home className={className} />;
-    case 'Tent':
-      return <Tent className={className} />;
-    case 'Medal':
-      return <Medal className={className} />;
-    case 'Hourglass':
-      return <Hourglass className={className} />;
-    case 'Watch':
-      return <Watch className={className} />;
-    case 'Calendar':
-      return <Calendar className={className} />;
-    case 'Mail':
-      return <Mail className={className} />;
-    case 'Puzzle':
-      return <Puzzle className={className} />;
-    case 'Gamepad2':
-      return <Gamepad2 className={className} />;
-    case 'BookOpen':
-    default:
-      return <BookOpen className={className} />;
-  }
+const EXTRA_NAV_GIF_ICONS = [
+  'LayoutDashboard',
+  'FolderKanban',
+  'Tags',
+  'User',
+  'LogOut',
+];
+
+const ANIMATED_GIF_ICON_SET = new Set<string>([
+  ...ICON_OPTIONS.map((ic) => ic.value),
+  ...EXTRA_NAV_GIF_ICONS,
+]);
+
+/** 取得 2D 動態 GIF 圖示路徑（相容根目錄與相對子路徑部署） */
+export function getAnimatedGifIconSrc(iconName: string): string {
+  const safeName = ANIMATED_GIF_ICON_SET.has(iconName) ? iconName : 'BookOpen';
+  return `${import.meta.env.BASE_URL}icons-gif/${safeName}.gif`;
 }
+
+/** 通用 2D 動態 GIF 圖示元件（供館藏分類與頂部功能導覽列共用） */
+export function getAnimatedGifIcon(iconName: string, className = 'w-5 h-5') {
+  return (
+    <img
+      src={getAnimatedGifIconSrc(iconName)}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      className={`${className} inline-block object-contain shrink-0 select-none rounded-md`}
+    />
+  );
+}
+
+/** 館廳圖示（100 種全數轉換為 2D GIF 動圖，全系統共用） */
+export function getCategoryIcon(iconName: string, className = 'w-5 h-5') {
+  return getAnimatedGifIcon(iconName, className);
+}
+
+interface CategoryGifIconPickerProps {
+  value: string;
+  onChange: (nextIcon: string) => void;
+  themeColor?: string;
+  label?: string;
+  compact?: boolean;
+}
+
+/** 館廳圖示 2D GIF 視覺化選擇器（支援即時預覽、下拉快選與 100 款 2D 動圖圖庫展開挑選） */
+export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
+  value,
+  onChange,
+  themeColor = '#8B5A2B',
+  label,
+  compact = false,
+}) => {
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [iconQuery, setIconQuery] = useState('');
+
+  const filteredIcons = useMemo(() => {
+    const q = iconQuery.trim().toLowerCase();
+    if (!q) return ICON_OPTIONS;
+    return ICON_OPTIONS.filter(
+      (ic) =>
+        ic.label.toLowerCase().includes(q) || ic.value.toLowerCase().includes(q)
+    );
+  }, [iconQuery]);
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <label
+          className={`block font-semibold text-[#5C3A1B] ${
+            compact ? 'text-[11px]' : 'text-xs'
+          }`}
+        >
+          {label || `館廳圖示（共 ${ICON_OPTIONS.length} 種 2D GIF 動圖）`}
+        </label>
+        <button
+          type="button"
+          onClick={() => setIsGalleryOpen((prev) => !prev)}
+          className="text-[11px] font-bold text-[#8B5A2B] hover:text-[#5C3A1B] bg-[#FAF4E8] hover:bg-[#EFE2CC] border border-[#D5C5AE] px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1"
+        >
+          <span>{isGalleryOpen ? '收合 2D 動圖庫' : '展開 100 款 2D 動圖'}</span>
+          {isGalleryOpen ? (
+            <ChevronUp className="w-3 h-3" />
+          ) : (
+            <ChevronDown className="w-3 h-3" />
+          )}
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <span
+          className="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center shadow-xs ring-1 ring-black/10 p-0.5"
+          style={{ backgroundColor: themeColor }}
+          title="目前選擇之 2D GIF 動圖預覽"
+        >
+          {getCategoryIcon(value, 'w-7 h-7')}
+        </span>
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`flex-1 min-w-0 px-2.5 ${
+            compact ? 'py-1.5 rounded-lg' : 'py-2 rounded-xl'
+          } border border-[#C8B598] bg-white text-xs font-medium focus:outline-none focus:border-[#8B5A2B]`}
+        >
+          {ICON_OPTIONS.map((ic) => (
+            <option key={ic.value} value={ic.value}>
+              {ic.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {isGalleryOpen && (
+        <div className="p-2.5 rounded-xl bg-[#FAF4E8] border border-[#D8C7AE] space-y-2 shadow-inner">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[#8B735B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={iconQuery}
+              onChange={(e) => setIconQuery(e.target.value)}
+              placeholder="搜尋 2D 動圖名稱（如：音樂、書、火箭、貓咪）..."
+              className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-[#D5C5AE] bg-white text-xs focus:outline-none focus:border-[#8B5A2B]"
+            />
+            {iconQuery && (
+              <button
+                type="button"
+                onClick={() => setIconQuery('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8B735B] hover:text-[#3A2518] cursor-pointer"
+                title="清除搜尋"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-52 overflow-y-auto grid grid-cols-5 sm:grid-cols-8 gap-1.5 pr-1">
+            {filteredIcons.map((ic) => {
+              const isSelected = value === ic.value;
+              return (
+                <button
+                  key={ic.value}
+                  type="button"
+                  onClick={() => onChange(ic.value)}
+                  title={ic.label}
+                  className={`flex flex-col items-center justify-center p-1.5 rounded-xl border transition cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#8B5A2B] border-[#5C3A1B] text-white shadow-sm ring-2 ring-[#D4A373]'
+                      : 'bg-white hover:bg-[#F5EBD8] border-[#E5D9C5] text-[#4A3B32]'
+                  }`}
+                >
+                  {getCategoryIcon(ic.value, 'w-8 h-8')}
+                  <span className="mt-1 text-[10px] leading-tight truncate w-full text-center font-medium">
+                    {ic.label.replace(/^\d+\.\s*/, '').replace(/\s*\([^)]+\)$/, '')}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {filteredIcons.length === 0 && (
+            <p className="text-[11px] text-center text-[#8B735B] py-3">
+              找不到符合「{iconQuery}」的館廳 2D 動圖
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 /** 100 款館藏分類圖示對應之 Unicode 小圖示 (Emoji)，供下拉選單等純文字選項顯示使用 */
 export const CATEGORY_ICON_EMOJI_MAP: Record<string, string> = {
@@ -3041,39 +2902,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#5C3A1B] mb-1">
                     代表色系 (共 {THEME_COLOR_OPTIONS.length} 色)
                   </label>
-                  <select
-                    value={newCatColor}
-                    onChange={(e) => setNewCatColor(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#D5C5AE] bg-white text-xs font-medium focus:outline-none focus:border-[#8B5A2B]"
-                  >
-                    {THEME_COLOR_OPTIONS.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-8 h-8 rounded-lg shrink-0 border border-black/15 shadow-xs"
+                      style={{ backgroundColor: newCatColor }}
+                    />
+                    <select
+                      value={newCatColor}
+                      onChange={(e) => setNewCatColor(e.target.value)}
+                      className="flex-1 px-3 py-2 rounded-lg border border-[#D5C5AE] bg-white text-xs font-medium focus:outline-none focus:border-[#8B5A2B]"
+                    >
+                      {THEME_COLOR_OPTIONS.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#5C3A1B] mb-1">
-                    館廳圖示 (共 {ICON_OPTIONS.length} 款)
-                  </label>
-                  <select
+                  <CategoryGifIconPicker
                     value={newCatIcon}
-                    onChange={(e) => setNewCatIcon(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#D5C5AE] bg-white text-xs font-medium focus:outline-none focus:border-[#8B5A2B]"
-                  >
-                    {ICON_OPTIONS.map((ic) => (
-                      <option key={ic.value} value={ic.value}>
-                        {ic.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setNewCatIcon}
+                    themeColor={newCatColor}
+                    label={`館廳圖示（共 ${ICON_OPTIONS.length} 款 2D GIF 動圖）`}
+                  />
                 </div>
               </div>
 

@@ -1,20 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   Library,
-  LayoutDashboard,
-  Radio,
-  FolderKanban,
-  Tags,
-  Settings,
   Github,
   Database,
   HardDrive,
-  Users,
-  LogOut,
-  Shield,
-  User as UserIcon,
-  Compass,
-  LayoutTemplate,
   ArrowUp,
   Loader2,
   Lock,
@@ -42,7 +31,7 @@ import {
 } from './services/authService';
 import { LoginView } from './components/LoginView';
 import { SystemManagementView, SystemSubTab } from './components/SystemManagementView';
-import { DashboardView } from './components/DashboardView';
+import { DashboardView, getAnimatedGifIcon } from './components/DashboardView';
 import { ScreeningRoomView } from './components/ScreeningRoomView';
 import { AudioLibraryView } from './components/AudioLibraryView';
 import { CatalogManagementView } from './components/CatalogManagementView';
@@ -683,8 +672,8 @@ export function App() {
             onClick={() => setActiveTab('dashboard')}
             className="flex items-center gap-2.5 cursor-pointer shrink-0 mr-1 group"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F1D3A2] via-[#D4A373] to-[#8B5A2B] flex items-center justify-center text-[#241710] shadow-md ring-1 ring-[#F5DFC0]/60 group-hover:scale-105 transition-transform shrink-0">
-              <Library className="w-5 h-5 stroke-[2.2]" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F1D3A2] via-[#D4A373] to-[#8B5A2B] flex items-center justify-center shadow-md ring-1 ring-[#F5DFC0]/60 group-hover:scale-105 transition-transform shrink-0 p-0.5">
+              {getAnimatedGifIcon('Library', 'w-9 h-9')}
             </div>
             <div className="flex flex-col leading-tight">
               <span className="font-bold font-serif-tc text-base sm:text-lg tracking-widest text-[#FAF5EC] whitespace-nowrap">
@@ -696,7 +685,7 @@ export function App() {
             </div>
           </div>
 
-          {/* 主功能切換頁籤 (桌面版，靠左對齊，加大文字尺寸) */}
+          {/* 主功能切換頁籤 (桌面版，靠左對齊，加大文字尺寸，圖示全面採用 2D GIF 動圖) */}
           <nav className="hidden lg:flex flex-wrap items-center gap-1.5 bg-[#180F0A]/90 p-1.5 rounded-xl border border-[#4A3427]/80 shadow-inner">
             <button
               onClick={() => setActiveTab('dashboard')}
@@ -706,7 +695,7 @@ export function App() {
                   : 'text-[#E6D7C3] hover:bg-white/10'
               }`}
             >
-              <LayoutDashboard className="w-5 h-5 shrink-0 stroke-[2.2]" />
+              {getAnimatedGifIcon('LayoutDashboard', 'w-6 h-6')}
               <span>館藏總覽</span>
             </button>
 
@@ -723,7 +712,7 @@ export function App() {
                   : 'text-[#E6D7C3] hover:bg-white/10'
               }`}
             >
-              <Radio className="w-5 h-5 shrink-0 stroke-[2.2]" />
+              {getAnimatedGifIcon('Radio', 'w-6 h-6')}
               <span>放映室</span>
             </button>
 
@@ -740,7 +729,7 @@ export function App() {
                       : 'text-[#E6D7C3] hover:bg-white/10'
                   }`}
                 >
-                  <FolderKanban className="w-5 h-5 shrink-0 stroke-[2.2]" />
+                  {getAnimatedGifIcon('FolderKanban', 'w-6 h-6')}
                   <span>語音檔案庫</span>
                 </button>
 
@@ -752,7 +741,7 @@ export function App() {
                       : 'text-[#E6D7C3] hover:bg-white/10'
                   }`}
                 >
-                  <Tags className="w-5 h-5 shrink-0 stroke-[2.2]" />
+                  {getAnimatedGifIcon('Tags', 'w-6 h-6')}
                   <span>館藏資料管理</span>
                 </button>
               </>
@@ -775,11 +764,7 @@ export function App() {
                 }`}
                 title="系統管理（帳號管理、系統登入畫面維護、雲端連線）"
               >
-                <Shield
-                  className={`w-5 h-5 shrink-0 ${
-                    activeTab === 'system' ? 'text-[#261A13]' : 'text-amber-400'
-                  }`}
-                />
+                {getAnimatedGifIcon('Shield', 'w-6 h-6')}
                 <span>系統管理</span>
               </button>
             )}
@@ -788,19 +773,19 @@ export function App() {
             <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-black/40 border border-[#4A3427] text-base sm:text-lg font-serif-tc whitespace-nowrap">
               {isAdmin ? (
                 <>
-                  <Shield className="w-5 h-5 text-amber-400 shrink-0" />
+                  {getAnimatedGifIcon('Crown', 'w-6 h-6')}
                   <span className="text-amber-200 font-bold truncate max-w-[180px]">
                     {currentUser.displayName || currentUser.username}
                   </span>
                 </>
               ) : isGuest ? (
                 <>
-                  <Compass className="w-5 h-5 text-amber-300 shrink-0" />
+                  {getAnimatedGifIcon('Compass', 'w-6 h-6')}
                   <span className="text-[#E6D7C3] font-bold">訪客模式</span>
                 </>
               ) : (
                 <>
-                  <UserIcon className="w-5 h-5 text-stone-300 shrink-0" />
+                  {getAnimatedGifIcon('User', 'w-6 h-6')}
                   <span className="text-[#E6D7C3] font-bold truncate max-w-[180px]">
                     {currentUser.displayName || currentUser.username}
                   </span>
@@ -817,7 +802,7 @@ export function App() {
               className="px-3.5 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/60 border border-red-800/40 text-base sm:text-lg font-bold font-serif-tc text-red-200 flex items-center gap-2 transition cursor-pointer whitespace-nowrap"
               title="登出系統"
             >
-              <LogOut className="w-5 h-5 text-red-400 shrink-0" />
+              {getAnimatedGifIcon('LogOut', 'w-6 h-6')}
               <span>登出</span>
             </button>
           </div>
@@ -832,7 +817,7 @@ export function App() {
             activeTab === 'dashboard' ? 'bg-[#D4A373] text-[#261A13]' : 'text-[#E6D7C3]'
           }`}
         >
-          <LayoutDashboard className="w-4.5 h-4.5 shrink-0 stroke-[2.2]" />
+          {getAnimatedGifIcon('LayoutDashboard', 'w-5 h-5')}
           <span>總覽</span>
         </button>
         <button
@@ -846,7 +831,7 @@ export function App() {
             activeTab === 'screening' ? 'bg-[#D4A373] text-[#261A13]' : 'text-[#E6D7C3]'
           }`}
         >
-          <Radio className="w-4.5 h-4.5 shrink-0 stroke-[2.2]" />
+          {getAnimatedGifIcon('Radio', 'w-5 h-5')}
           <span>放映室</span>
         </button>
         {!isGuest && (
@@ -860,7 +845,7 @@ export function App() {
                 activeTab === 'library' ? 'bg-[#D4A373] text-[#261A13]' : 'text-[#E6D7C3]'
               }`}
             >
-              <FolderKanban className="w-4.5 h-4.5 shrink-0 stroke-[2.2]" />
+              {getAnimatedGifIcon('FolderKanban', 'w-5 h-5')}
               <span>語音檔案庫</span>
             </button>
             <button
@@ -869,7 +854,7 @@ export function App() {
                 activeTab === 'catalog' ? 'bg-[#D4A373] text-[#261A13]' : 'text-[#E6D7C3]'
               }`}
             >
-              <Tags className="w-4.5 h-4.5 shrink-0 stroke-[2.2]" />
+              {getAnimatedGifIcon('Tags', 'w-5 h-5')}
               <span>館藏管理</span>
             </button>
             {isAdmin && (
@@ -879,7 +864,7 @@ export function App() {
                   activeTab === 'system' ? 'bg-[#D4A373] text-[#261A13]' : 'text-[#E6D7C3]'
                 }`}
               >
-                <Shield className="w-4.5 h-4.5 shrink-0 stroke-[2.2]" />
+                {getAnimatedGifIcon('Shield', 'w-5 h-5')}
                 <span>系統管理</span>
               </button>
             )}

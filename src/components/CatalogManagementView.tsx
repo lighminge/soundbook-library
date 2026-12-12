@@ -56,6 +56,7 @@ import {
   formatDuration,
   getCategoryIcon,
   getCategoryEmoji,
+  CategoryGifIconPicker,
   THEME_COLOR_OPTIONS,
   ICON_OPTIONS,
 } from './DashboardView';
@@ -191,11 +192,12 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
   const [categoryDestForMove, setCategoryDestForMove] = useState<string>('');
 
   // ============================================================================
-  // 語音檔案館藏資料管理：五欄查詢（語音檔案名稱、館藏分類、主講人、說明內容、標籤）、分頁、編輯狀態
+  // 語音檔案館藏資料管理：六欄查詢（語音檔案名稱、館藏分類、主講人、語音檔案類型、說明內容、標籤）、分頁、編輯狀態
   // ============================================================================
   const [searchTitle, setSearchTitle] = useState<string>('');
   const [filterCategoryId, setFilterCategoryId] = useState<string>('all');
   const [filterSpeaker, setFilterSpeaker] = useState<string>('all');
+  const [filterFileType, setFilterFileType] = useState<string>('all');
   const [searchDescription, setSearchDescription] = useState<string>('');
   const [filterTag, setFilterTag] = useState<string>('all');
   const [searchTag, setSearchTag] = useState<string>('');
@@ -1230,8 +1232,20 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
     );
   };
 
+  // 統計館藏語音檔案類型（例如 MP3、M4A、WAV 等）及其筆數，供查詢下拉選單使用
+  const fileTypeStats = useMemo(() => {
+    const counts = new Map<string, number>();
+    audioItems.forEach((item) => {
+      const ft = getAudioFileType(item);
+      counts.set(ft, (counts.get(ft) || 0) + 1);
+    });
+    return Array.from(counts.entries())
+      .map(([type, count]) => ({ type, count }))
+      .sort((a, b) => b.count - a.count || a.type.localeCompare(b.type));
+  }, [audioItems]);
+
   // ============================================================================
-  // 篩選語音檔清單（分成：語音檔案名稱、館藏分類、主講人、說明內容、以及標籤查詢）
+  // 篩選語音檔清單（分成：語音檔案名稱、館藏分類、主講人、語音檔案類型、說明內容、以及標籤查詢）
   // ============================================================================
   const filteredAudioItems = audioItems.filter((item) => {
     const matchCategory =
@@ -1243,6 +1257,9 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
         : filterSpeaker === '__unassigned__'
         ? !item.speaker || item.speaker.trim() === ''
         : item.speaker === filterSpeaker;
+
+    const matchFileType =
+      filterFileType === 'all' || getAudioFileType(item) === filterFileType;
 
     const itemTags = item.tags || [];
     const matchTagSelect =
@@ -1265,6 +1282,7 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
     return (
       matchCategory &&
       matchSpeaker &&
+      matchFileType &&
       matchTagSelect &&
       matchTagInput &&
       matchTitle &&
@@ -1319,6 +1337,7 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
     searchTitle,
     filterCategoryId,
     filterSpeaker,
+    filterFileType,
     searchDescription,
     filterTag,
     searchTag,
@@ -1685,7 +1704,7 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="space-y-2.5">
                       <div>
                         <label className="block text-[11px] font-semibold text-[#5C3A1B] mb-1">
                           代表色系（共 {THEME_COLOR_OPTIONS.length} 種）
@@ -1709,28 +1728,12 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                         </div>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#5C3A1B] mb-1">
-                          館廳圖示（共 {ICON_OPTIONS.length} 種）
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-white shadow-2xs"
-                            style={{ backgroundColor: editCatColor }}
-                          >
-                            {getCategoryIcon(editCatIcon, 'w-4 h-4')}
-                          </span>
-                          <select
-                            value={editCatIcon}
-                            onChange={(e) => setEditCatIcon(e.target.value)}
-                            className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[#C8B598] bg-white text-xs"
-                          >
-                            {ICON_OPTIONS.map((ic) => (
-                              <option key={ic.value} value={ic.value}>
-                                {ic.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                        <CategoryGifIconPicker
+                          value={editCatIcon}
+                          onChange={setEditCatIcon}
+                          themeColor={editCatColor}
+                          compact
+                        />
                       </div>
                     </div>
 
@@ -1960,26 +1963,28 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
           </div>
         </div>
 
-        {/* 查詢區塊：分成 語音檔案名稱、館藏分類、說明內容、標籤 四個查詢欄位 */}
+        {/* 查詢區塊：分成 語音檔案名稱、館藏分類、主講人、語音檔案類型、說明內容、標籤 六個查詢欄位 */}
         <div className="p-4 rounded-xl bg-[#FAF4E8] border border-[#DFCEB4] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#3A2518] flex items-center gap-1.5">
               <Search className="w-3.5 h-3.5 text-[#8B5A2B]" />
-              <span>館藏清單多欄位查詢（語音檔案名稱 · 館藏分類 · 說明內容 · 標籤）：</span>
+              <span>館藏清單多欄位查詢（語音檔案名稱 · 館藏分類 · 主講人 · 語音檔案類型 · 說明內容 · 標籤）：</span>
             </span>
 
             {(searchTitle ||
               filterCategoryId !== 'all' ||
+              filterSpeaker !== 'all' ||
+              filterFileType !== 'all' ||
               searchDescription ||
               filterTag !== 'all' ||
-              searchTag ||
-              filterSpeaker !== 'all') && (
+              searchTag) && (
               <button
                 type="button"
                 onClick={() => {
                   setSearchTitle('');
                   setFilterCategoryId('all');
                   setFilterSpeaker('all');
+                  setFilterFileType('all');
                   setSearchDescription('');
                   setFilterTag('all');
                   setSearchTag('');
@@ -1991,7 +1996,7 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {/* 欄位 1：語音檔案名稱 */}
             <div>
               <label className="block text-[11px] font-semibold text-[#5C3A1B] mb-1">
@@ -2018,7 +2023,7 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                 <div className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
                   {categories.find((c) => c.id === filterCategoryId) ? (
                     <span style={{ color: categories.find((c) => c.id === filterCategoryId)!.themeColor }}>
-                      {getCategoryIcon(categories.find((c) => c.id === filterCategoryId)!.icon, 'w-3.5 h-3.5')}
+                      {getCategoryIcon(categories.find((c) => c.id === filterCategoryId)!.icon, 'w-4 h-4')}
                     </span>
                   ) : (
                     <Sparkles className="w-3.5 h-3.5 text-[#8B735B]" />
@@ -2080,10 +2085,33 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
               </div>
             </div>
 
-            {/* 欄位 4：說明內容 */}
+            {/* 欄位 4：語音檔案類型（例如：MP3、M4A、WAV） */}
             <div>
               <label className="block text-[11px] font-semibold text-[#5C3A1B] mb-1">
-                4. 說明內容
+                4. 語音檔案類型
+              </label>
+              <div className="relative">
+                <FileAudio className="w-3.5 h-3.5 text-[#8B735B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={filterFileType}
+                  onChange={(e) => setFilterFileType(e.target.value)}
+                  className="w-full pl-8 pr-7 py-2 rounded-xl border border-[#D5C5AE] bg-white text-xs font-semibold text-[#2C221E] focus:outline-none focus:border-[#8B5A2B] cursor-pointer appearance-none truncate"
+                >
+                  <option value="all">🎵 所有語音檔案類型 ({audioItems.length})</option>
+                  {fileTypeStats.map(({ type, count }) => (
+                    <option key={type} value={type}>
+                      🎧 {type} ({count} 筆)
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#8B735B] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </div>
+
+            {/* 欄位 5：說明內容 */}
+            <div>
+              <label className="block text-[11px] font-semibold text-[#5C3A1B] mb-1">
+                5. 說明內容
               </label>
               <div className="relative">
                 <FileText className="w-3.5 h-3.5 text-[#8B735B] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -2097,11 +2125,11 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
               </div>
             </div>
 
-            {/* 欄位 5：標籤（支援下拉選取與關鍵字查詢） */}
+            {/* 欄位 6：標籤（支援下拉選取與關鍵字查詢） */}
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-[11px] font-semibold text-[#5C3A1B]">
-                  5. 標籤（類別標籤）
+                  6. 標籤（類別標籤）
                 </label>
                 <button
                   type="button"
@@ -2148,7 +2176,10 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
             </div>
           </div>
 
-          {(filterSpeaker !== 'all' || filterTag !== 'all' || searchTag.trim() !== '') && (
+          {(filterSpeaker !== 'all' ||
+            filterFileType !== 'all' ||
+            filterTag !== 'all' ||
+            searchTag.trim() !== '') && (
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
               <span className="text-[#5C3A1B] font-semibold">目前篩選條件：</span>
               {filterSpeaker !== 'all' && (
@@ -2163,6 +2194,19 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                     type="button"
                     onClick={() => setFilterSpeaker('all')}
                     className="ml-1 hover:text-amber-200 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              {filterFileType !== 'all' && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#2B5972] text-white font-semibold">
+                  <FileAudio className="w-3 h-3" />
+                  <span>檔案類型：{filterFileType}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFilterFileType('all')}
+                    className="ml-1 hover:text-sky-200 cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -3165,38 +3209,35 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#5C3A1B] mb-1">
                     代表色系（共 {THEME_COLOR_OPTIONS.length} 種）
                   </label>
-                  <select
-                    value={newCatColor}
-                    onChange={(e) => setNewCatColor(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#C8B598] bg-white text-xs font-medium"
-                  >
-                    {THEME_COLOR_OPTIONS.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-8 h-8 rounded-lg shrink-0 border border-[#C8B598] shadow-2xs"
+                      style={{ backgroundColor: newCatColor }}
+                    />
+                    <select
+                      value={newCatColor}
+                      onChange={(e) => setNewCatColor(e.target.value)}
+                      className="flex-1 px-3 py-2 rounded-xl border border-[#C8B598] bg-white text-xs font-medium"
+                    >
+                      {THEME_COLOR_OPTIONS.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#5C3A1B] mb-1">
-                    館廳圖示（共 {ICON_OPTIONS.length} 種）
-                  </label>
-                  <select
+                  <CategoryGifIconPicker
                     value={newCatIcon}
-                    onChange={(e) => setNewCatIcon(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#C8B598] bg-white text-xs font-medium"
-                  >
-                    {ICON_OPTIONS.map((ic) => (
-                      <option key={ic.value} value={ic.value}>
-                        {ic.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setNewCatIcon}
+                    themeColor={newCatColor}
+                  />
                 </div>
               </div>
 
