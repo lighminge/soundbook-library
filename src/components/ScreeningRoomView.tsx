@@ -2456,7 +2456,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
                 }`}
                 style={active ? { backgroundColor: cat.themeColor } : undefined}
               >
-                {getCategoryIcon(cat.icon, 'w-3.5 h-3.5')}
+                {getCategoryIcon(cat.icon, 'w-5 h-5')}
                 <span>{cat.name}</span>
                 <span className="opacity-75">({count})</span>
               </button>
@@ -2559,7 +2559,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
             <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
               {hasTopSearchInteraction && categories.find((c) => c.id === selectedCategoryId) ? (
                 <span style={{ color: categories.find((c) => c.id === selectedCategoryId)!.themeColor }}>
-                  {getCategoryIcon(categories.find((c) => c.id === selectedCategoryId)!.icon, 'w-4 h-4')}
+                  {getCategoryIcon(categories.find((c) => c.id === selectedCategoryId)!.icon, 'w-5 h-5')}
                 </span>
               ) : (
                 <Sparkles className="w-4 h-4 text-[#8B735B]" />
@@ -2854,7 +2854,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
                     className="px-2.5 py-1 rounded-md text-xs font-semibold text-white flex items-center gap-1.5 shrink-0"
                     style={{ backgroundColor: currentCategory.themeColor }}
                   >
-                    {getCategoryIcon(currentCategory.icon, 'w-3.5 h-3.5')}
+                    {getCategoryIcon(currentCategory.icon, 'w-5 h-5')}
                     <span>{currentCategory.name}</span>
                   </span>
                 )}
@@ -4864,7 +4864,7 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
                         className="text-[10px] px-2 py-0.5 rounded text-white font-medium flex items-center gap-1 shrink-0"
                         style={{ backgroundColor: currentCategory.themeColor }}
                       >
-                        {getCategoryIcon(currentCategory.icon, 'w-3 h-3')}
+                        {getCategoryIcon(currentCategory.icon, 'w-4 h-4')}
                         <span>{currentCategory.name}</span>
                       </span>
                     )}

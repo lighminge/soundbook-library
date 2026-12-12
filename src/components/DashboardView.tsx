@@ -270,10 +270,10 @@ const ANIMATED_GIF_ICON_SET = new Set<string>([
   ...EXTRA_NAV_GIF_ICONS,
 ]);
 
-/** 取得 2D 動態 GIF 圖示路徑（相容根目錄與相對子路徑部署） */
+/** 取得 2D 動態 GIF 圖示路徑（相容根目錄與相對子路徑部署，帶版本參數確保即時更新快取） */
 export function getAnimatedGifIconSrc(iconName: string): string {
   const safeName = ANIMATED_GIF_ICON_SET.has(iconName) ? iconName : 'BookOpen';
-  return `${import.meta.env.BASE_URL}icons-gif/${safeName}.gif`;
+  return `${import.meta.env.BASE_URL}icons-gif/${safeName}.gif?v=2`;
 }
 
 /** 通用 2D 動態 GIF 圖示元件（供館藏分類與頂部功能導覽列共用） */
@@ -286,7 +286,7 @@ export function getAnimatedGifIcon(iconName: string, className = 'w-5 h-5') {
       loading="lazy"
       decoding="async"
       draggable={false}
-      className={`${className} inline-block object-contain shrink-0 select-none rounded-md`}
+      className={`${className} inline-block object-contain shrink-0 select-none`}
     />
   );
 }
@@ -350,11 +350,11 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
 
       <div className="flex items-center gap-2">
         <span
-          className="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center shadow-xs ring-1 ring-black/10 p-0.5"
+          className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center shadow-xs ring-1 ring-black/10 p-1"
           style={{ backgroundColor: themeColor }}
           title="目前選擇之 2D GIF 動圖預覽"
         >
-          {getCategoryIcon(value, 'w-7 h-7')}
+          {getCategoryIcon(value, 'w-full h-full')}
         </span>
         <select
           value={value}
@@ -409,7 +409,12 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
                       : 'bg-white hover:bg-[#F5EBD8] border-[#E5D9C5] text-[#4A3B32]'
                   }`}
                 >
-                  {getCategoryIcon(ic.value, 'w-8 h-8')}
+                  <span
+                    className="w-10 h-10 rounded-xl flex items-center justify-center p-1 shadow-2xs"
+                    style={{ backgroundColor: isSelected ? 'rgba(255,255,255,0.2)' : themeColor }}
+                  >
+                    {getCategoryIcon(ic.value, 'w-full h-full')}
+                  </span>
                   <span className="mt-1 text-[10px] leading-tight truncate w-full text-center font-medium">
                     {ic.label.replace(/^\d+\.\s*/, '').replace(/\s*\([^)]+\)$/, '')}
                   </span>
@@ -1455,7 +1460,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
               {categories.find((c) => c.id === quickSearchCategory) ? (
                 <span style={{ color: categories.find((c) => c.id === quickSearchCategory)!.themeColor }}>
-                  {getCategoryIcon(categories.find((c) => c.id === quickSearchCategory)!.icon, 'w-4 h-4')}
+                  {getCategoryIcon(categories.find((c) => c.id === quickSearchCategory)!.icon, 'w-5 h-5')}
                 </span>
               ) : (
                 <Sparkles className="w-4 h-4 text-[#8B735B]" />
@@ -1907,7 +1912,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 }`}
                 style={isSelected ? { backgroundColor: cat.themeColor } : undefined}
               >
-                {getCategoryIcon(cat.icon, 'w-4 h-4')}
+                {getCategoryIcon(cat.icon, 'w-6 h-6')}
                 <span>{cat.name}</span>
                 <span
                   className={`text-xs px-1.5 py-0.5 rounded-md ${
@@ -2085,8 +2090,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="flex items-start gap-3.5 sm:gap-4">
                     {/* (2) 館藏分類圖示與其正下方的「收合」功能 */}
                     <div className="flex flex-col items-center gap-1.5 shrink-0">
-                      <div className="w-12 h-12 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/25 shadow-xs">
-                        {getCategoryIcon(category.icon, 'w-6 h-6 text-white')}
+                      <div className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/25 shadow-xs p-1">
+                        {getCategoryIcon(category.icon, 'w-full h-full')}
                       </div>
                       <button
                         type="button"
@@ -3036,7 +3041,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       className="text-[10px] px-2 py-0.5 rounded text-white font-medium flex items-center gap-1 shrink-0"
                       style={{ backgroundColor: shareModalItem.category.themeColor }}
                     >
-                      {getCategoryIcon(shareModalItem.category.icon, 'w-3 h-3')}
+                      {getCategoryIcon(shareModalItem.category.icon, 'w-4 h-4')}
                       <span>{shareModalItem.category.name}</span>
                     </span>
                     {shareModalItem.item.speaker && (

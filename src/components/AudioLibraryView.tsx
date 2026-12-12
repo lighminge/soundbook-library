@@ -1966,7 +1966,7 @@ export const AudioLibraryView: React.FC<AudioLibraryViewProps> = ({
                   <div className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
                     {categories.find((c) => c.id === filterCategoryId) ? (
                       <span style={{ color: categories.find((c) => c.id === filterCategoryId)!.themeColor }}>
-                        {getCategoryIcon(categories.find((c) => c.id === filterCategoryId)!.icon, 'w-3.5 h-3.5')}
+                        {getCategoryIcon(categories.find((c) => c.id === filterCategoryId)!.icon, 'w-5 h-5')}
                       </span>
                     ) : (
                       <Sparkles className="w-3.5 h-3.5 text-[#8B735B]" />

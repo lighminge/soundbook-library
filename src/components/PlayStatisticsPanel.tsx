@@ -850,7 +850,7 @@ export const PlayStatisticsPanel: React.FC<PlayStatisticsPanelProps> = ({
                 <div className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
                   {categoryMap.get(categoryFilter) ? (
                     <span style={{ color: categoryMap.get(categoryFilter)!.themeColor }}>
-                      {getCategoryIcon(categoryMap.get(categoryFilter)!.icon, 'w-4 h-4')}
+                      {getCategoryIcon(categoryMap.get(categoryFilter)!.icon, 'w-5 h-5')}
                     </span>
                   ) : (
                     <Sparkles className="w-4 h-4 text-[#8B5A2B]" />
@@ -1506,7 +1506,7 @@ export const PlayStatisticsPanel: React.FC<PlayStatisticsPanelProps> = ({
                 <div className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
                   {categoryMap.get(uploadCategoryFilter) ? (
                     <span style={{ color: categoryMap.get(uploadCategoryFilter)!.themeColor }}>
-                      {getCategoryIcon(categoryMap.get(uploadCategoryFilter)!.icon, 'w-4 h-4')}
+                      {getCategoryIcon(categoryMap.get(uploadCategoryFilter)!.icon, 'w-5 h-5')}
                     </span>
                   ) : (
                     <Sparkles className="w-4 h-4 text-[#8B5A2B]" />
@@ -1914,7 +1914,7 @@ export const PlayStatisticsPanel: React.FC<PlayStatisticsPanelProps> = ({
                             {entry.category ? (
                               <>
                                 <span style={{ color }}>
-                                  {getCategoryIcon(entry.category.icon, 'w-3.5 h-3.5')}
+                                  {getCategoryIcon(entry.category.icon, 'w-5 h-5')}
                                 </span>
                                 <span className="truncate">{entry.category.name}</span>
                               </>

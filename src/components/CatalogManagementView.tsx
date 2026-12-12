@@ -1461,7 +1461,7 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                     <div className="flex items-baseline justify-between gap-2">
                       <h5 className="font-bold font-serif-tc text-base text-[#2C221E] flex items-center gap-1.5">
                         <span style={{ color: stat.category.themeColor }}>
-                          {getCategoryIcon(stat.category.icon, 'w-4 h-4')}
+                          {getCategoryIcon(stat.category.icon, 'w-6 h-6')}
                         </span>
                         <span>{stat.category.name}</span>
                       </h5>
@@ -1776,10 +1776,10 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3 min-w-0">
                         <div
-                          className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs"
+                          className="w-12 h-12 rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs p-1"
                           style={{ backgroundColor: cat.themeColor }}
                         >
-                          {getCategoryIcon(cat.icon, 'w-5 h-5')}
+                          {getCategoryIcon(cat.icon, 'w-full h-full')}
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -2023,7 +2023,7 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                 <div className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
                   {categories.find((c) => c.id === filterCategoryId) ? (
                     <span style={{ color: categories.find((c) => c.id === filterCategoryId)!.themeColor }}>
-                      {getCategoryIcon(categories.find((c) => c.id === filterCategoryId)!.icon, 'w-4 h-4')}
+                      {getCategoryIcon(categories.find((c) => c.id === filterCategoryId)!.icon, 'w-5 h-5')}
                     </span>
                   ) : (
                     <Sparkles className="w-3.5 h-3.5 text-[#8B735B]" />
@@ -4438,7 +4438,7 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                         className="text-[10px] px-2 py-0.5 rounded text-white font-medium flex items-center gap-1 shrink-0"
                         style={{ backgroundColor: shareModalItem.category.themeColor }}
                       >
-                        {getCategoryIcon(shareModalItem.category.icon, 'w-3 h-3')}
+                        {getCategoryIcon(shareModalItem.category.icon, 'w-4 h-4')}
                         <span>{shareModalItem.category.name}</span>
                       </span>
                     )}

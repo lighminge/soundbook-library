@@ -150,8 +150,8 @@ export const LoginScreenSettingsModal: React.FC<LoginScreenSettingsModalProps> =
             </div>
 
             <div className="bg-[#FFFDF9] border border-[#D8C8B0] rounded-2xl p-6 text-center shadow-md max-w-sm mx-auto">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#8B5A2B] to-[#5C3A1B] text-[#FAF5EC] shadow-lg shadow-[#5C3A1B]/30 mb-3.5 ring-4 ring-[#D4A373]/30">
-                {getCategoryIcon(selectedIcon, 'w-8 h-8 stroke-[2.2]')}
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#8B5A2B] to-[#5C3A1B] text-[#FAF5EC] shadow-lg shadow-[#5C3A1B]/30 mb-3.5 ring-4 ring-[#D4A373]/30 p-1.5">
+                {getCategoryIcon(selectedIcon, 'w-full h-full')}
               </div>
               <h3 className="text-xl sm:text-2xl font-serif-tc font-bold text-[#2C221E] tracking-wide break-words">
                 {titleText.trim() || '有聲書樓放映閣'}
@@ -174,8 +174,8 @@ export const LoginScreenSettingsModal: React.FC<LoginScreenSettingsModalProps> =
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#8B5A2B] to-[#5C3A1B] text-[#FAF5EC] flex items-center justify-center shrink-0 shadow-sm ring-2 ring-[#D4A373]/40">
-                {getCategoryIcon(selectedIcon, 'w-5 h-5 stroke-[2.2]')}
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#8B5A2B] to-[#5C3A1B] text-[#FAF5EC] flex items-center justify-center shrink-0 shadow-sm ring-2 ring-[#D4A373]/40 p-1">
+                {getCategoryIcon(selectedIcon, 'w-full h-full')}
               </div>
               <select
                 value={selectedIcon}

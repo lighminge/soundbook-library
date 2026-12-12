@@ -77,8 +77,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess, onGuestLog
         <div className="pointer-events-none absolute top-0 left-10 right-10 h-[2px] library-brass-trim" />
         {/* 卡片頂部圖標與標題 */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#9E6A38] via-[#7A4B22] to-[#4A2C13] text-[#FAF5EC] shadow-lg shadow-[#5C3A1B]/30 mb-4 ring-4 ring-[#D4A373]/35">
-            {getCategoryIcon(loginConfig.icon, 'w-8 h-8 stroke-[2.2]')}
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#9E6A38] via-[#7A4B22] to-[#4A2C13] text-[#FAF5EC] shadow-lg shadow-[#5C3A1B]/30 mb-4 ring-4 ring-[#D4A373]/35 p-1.5">
+            {getCategoryIcon(loginConfig.icon, 'w-full h-full')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-serif-tc font-bold text-[#2C221E] tracking-wider">
             {loginConfig.title || '有聲書樓放映閣'}

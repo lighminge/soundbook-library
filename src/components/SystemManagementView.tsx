@@ -2074,8 +2074,8 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
                     登入畫面即時預覽（與首頁底色一致）
                   </div>
                   <div className="bg-[#FFFDF9] border border-[#D8C8B0] rounded-3xl shadow-xl p-6 ring-1 ring-[#8B5A2B]/10">
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#8B5A2B] to-[#5C3A1B] text-[#FAF5EC] shadow-lg shadow-[#5C3A1B]/30 mb-4 ring-4 ring-[#D4A373]/30">
-                      {getCategoryIcon(selectedIcon, 'w-8 h-8 stroke-[2.2]')}
+                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#8B5A2B] to-[#5C3A1B] text-[#FAF5EC] shadow-lg shadow-[#5C3A1B]/30 mb-4 ring-4 ring-[#D4A373]/30 p-1.5">
+                      {getCategoryIcon(selectedIcon, 'w-full h-full')}
                     </div>
                     <div className="text-2xl font-serif-tc font-bold text-[#2C221E] tracking-wide break-words">
                       {titleText.trim() || '（請輸入標題文字）'}
@@ -2095,8 +2095,8 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
                     1. 登入畫面最上方的圖示（下拉選單共 {ICON_OPTIONS.length} 款圖示）
                   </label>
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#8B5A2B] to-[#5C3A1B] text-[#FAF5EC] border border-[#D4A373]/40 flex items-center justify-center shrink-0 shadow-xs">
-                      {getCategoryIcon(selectedIcon, 'w-6 h-6')}
+                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#8B5A2B] to-[#5C3A1B] text-[#FAF5EC] border border-[#D4A373]/40 flex items-center justify-center shrink-0 shadow-xs p-1">
+                      {getCategoryIcon(selectedIcon, 'w-full h-full')}
                     </div>
                     <select
                       value={selectedIcon}
