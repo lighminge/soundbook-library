@@ -65,7 +65,12 @@ import {
   saveLoginScreenConfig,
   testGoogleDriveConnection,
 } from '../services/storageService';
-import { getCategoryIcon, ICON_OPTIONS } from './DashboardView';
+import {
+  getCategoryIcon,
+  getAnimatedGifIcon,
+  CategoryGifIconPicker,
+  ICON_OPTIONS,
+} from './DashboardView';
 import { GAS_SCRIPT_CODE } from './CloudSettingsModal';
 
 const PROTECTED_ADMIN_ID = 'user_admin';
@@ -440,8 +445,8 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
       <div className="rounded-2xl bg-gradient-to-r from-[#261A13] via-[#3A271C] to-[#4E3526] text-[#F6E6D2] p-6 shadow-lg border border-[#5C402D]">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#D4A373] to-[#8B5A2B] flex items-center justify-center shadow-md border border-[#E6C594]/40 shrink-0">
-              <Settings className="w-6 h-6 text-[#1E140E]" />
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#D4A373] to-[#8B5A2B] flex items-center justify-center shadow-md border border-[#E6C594]/40 shrink-0 p-1">
+              {getAnimatedGifIcon('Gear', 'w-full h-full')}
             </div>
             <div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-[11px] font-semibold mb-1">
@@ -457,7 +462,7 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
             </div>
           </div>
 
-          {/* 三個分頁 (Tab) 切換按鈕列 */}
+          {/* 四個分頁 (Tab) 切換按鈕列（全面採用 2D GIF 動圖） */}
           <div className="flex flex-wrap items-center gap-2 bg-[#1A110C]/80 p-1.5 rounded-xl border border-[#4E3629] self-start lg:self-center">
             <button
               type="button"
@@ -468,7 +473,7 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
                   : 'text-[#C8B29B] hover:text-white hover:bg-[#3A271C]'
               }`}
             >
-              <Users className="w-4 h-4" />
+              {getAnimatedGifIcon('TeamUsers', 'w-6 h-6')}
               <span>帳號管理</span>
               <span
                 className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
@@ -490,7 +495,7 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
                   : 'text-[#C8B29B] hover:text-white hover:bg-[#3A271C]'
               }`}
             >
-              <LayoutTemplate className="w-4 h-4" />
+              {getAnimatedGifIcon('Easel', 'w-6 h-6')}
               <span>系統登入畫面維護</span>
             </button>
 
@@ -503,7 +508,7 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
                   : 'text-[#C8B29B] hover:text-white hover:bg-[#3A271C]'
               }`}
             >
-              <Cloud className="w-4 h-4" />
+              {getAnimatedGifIcon('CloudSync', 'w-6 h-6')}
               <span>雲端連線</span>
             </button>
 
@@ -516,7 +521,7 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
                   : 'text-[#C8B29B] hover:text-white hover:bg-[#3A271C]'
               }`}
             >
-              <BarChart3 className="w-4 h-4" />
+              {getAnimatedGifIcon('BarChart', 'w-6 h-6')}
               <span>統計作業</span>
             </button>
           </div>
@@ -532,8 +537,8 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
           {/* 分頁標頭 */}
           <div className="px-6 py-4 bg-[#FAF4E8] border-b border-[#E5D9C5] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-[#8B5A2B]/15 text-[#8B5A2B] flex items-center justify-center border border-[#8B5A2B]/30">
-                <Users className="w-5 h-5" />
+              <div className="w-11 h-11 rounded-xl bg-[#8B5A2B]/15 flex items-center justify-center border border-[#8B5A2B]/30 shrink-0 p-1">
+                {getAnimatedGifIcon('TeamUsers', 'w-full h-full')}
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-bold font-serif-tc text-[#2C221E]">
@@ -2050,15 +2055,15 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
         <div className="bg-[#FFFDF9] border border-[#DECGB4] rounded-2xl shadow-md overflow-hidden">
           {/* 分頁標頭 */}
           <div className="px-6 py-4 bg-[#FAF4E8] border-b border-[#E5D9C5] flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#8B5A2B]/15 text-[#8B5A2B] flex items-center justify-center border border-[#8B5A2B]/30">
-              <LayoutTemplate className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-xl bg-[#8B5A2B]/15 flex items-center justify-center border border-[#8B5A2B]/30 shrink-0 p-1">
+              {getAnimatedGifIcon('Easel', 'w-full h-full')}
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold font-serif-tc text-[#2C221E]">
                 系統登入畫面維護
               </h3>
               <p className="text-xs text-[#6E5D4F]">
-                自訂登入畫面最上方的館藏代表圖示（提供 {ICON_OPTIONS.length} 款圖示下拉選取）與下方主標題文字
+                自訂登入畫面最上方的館藏代表圖示（提供 {ICON_OPTIONS.length} 款 2D GIF 動圖選擇器）與下方主標題文字
               </p>
             </div>
           </div>
@@ -2089,32 +2094,19 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
 
               {/* 右側：表單設定區 */}
               <div className="lg:col-span-7 space-y-5">
-                {/* a. 下拉選取登入畫面最上方的圖示（共 100 個選項） */}
+                {/* a. 500 款 2D 動圖選擇器：選取登入畫面最上方的圖示 */}
                 <div>
-                  <label className="block text-xs sm:text-sm font-bold text-[#4A3322] mb-1.5">
-                    1. 登入畫面最上方的圖示（下拉選單共 {ICON_OPTIONS.length} 款圖示）
-                  </label>
-                  <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#8B5A2B] to-[#5C3A1B] text-[#FAF5EC] border border-[#D4A373]/40 flex items-center justify-center shrink-0 shadow-xs p-1">
-                      {getCategoryIcon(selectedIcon, 'w-full h-full')}
-                    </div>
-                    <select
-                      value={selectedIcon}
-                      onChange={(e) => {
-                        setSelectedIcon(e.target.value);
-                        setLoginScreenMsg(null);
-                      }}
-                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#D5C5AE] bg-white text-sm text-[#2C221E] font-medium focus:outline-none focus:border-[#8B5A2B] cursor-pointer"
-                    >
-                      {ICON_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <p className="text-[11px] text-[#7A6855] mt-1">
-                    從 {ICON_OPTIONS.length} 款精選典藏圖示中選擇最符合館藏風格的標誌，選取後左側預覽會立即更新。
+                  <CategoryGifIconPicker
+                    value={selectedIcon}
+                    onChange={(nextIcon) => {
+                      setSelectedIcon(nextIcon);
+                      setLoginScreenMsg(null);
+                    }}
+                    themeColor="#8B5A2B"
+                    label={`1. 登入畫面最上方的圖示（共 ${ICON_OPTIONS.length} 款 2D GIF 動圖）`}
+                  />
+                  <p className="text-[11px] text-[#7A6855] mt-1.5">
+                    從 {ICON_OPTIONS.length} 款精選 2D 動態圖示中挑選最符合館藏風格的標誌（支援 12 大主題分區與關鍵字搜尋），選取後左側預覽會立即更新。
                   </p>
                 </div>
 
@@ -2200,8 +2192,8 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
         <div className="bg-[#FFFDF9] border border-[#DECGB4] rounded-2xl shadow-md overflow-hidden">
           {/* 分頁標頭 */}
           <div className="px-6 py-4 bg-[#FAF4E8] border-b border-[#E5D9C5] flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#8B5A2B]/15 text-[#8B5A2B] flex items-center justify-center border border-[#8B5A2B]/30">
-              <Cloud className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-xl bg-[#8B5A2B]/15 flex items-center justify-center border border-[#8B5A2B]/30 shrink-0 p-1">
+              {getAnimatedGifIcon('CloudSync', 'w-full h-full')}
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold font-serif-tc text-[#2C221E]">

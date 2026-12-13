@@ -25,7 +25,7 @@ import {
 import { AudioItem, Category, PlayLogRecord } from '../types';
 import { loadPlayLogs, clearAllPlayLogs } from '../services/playStatsService';
 import { PaginationBar, dateInputToEndMs, dateInputToStartMs } from './PaginationBar';
-import { getCategoryIcon, getCategoryEmoji } from './DashboardView';
+import { getCategoryIcon, getAnimatedGifIcon, getCategoryEmoji } from './DashboardView';
 import { getAudioItemCallNumberMap } from '../utils/audioFileUtils';
 
 interface PlayStatisticsPanelProps {
@@ -651,12 +651,10 @@ export const PlayStatisticsPanel: React.FC<PlayStatisticsPanelProps> = ({
       <div className="px-6 py-4 bg-[#FAF4E8] border-b border-[#E5D9C5] space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#8B5A2B]/15 text-[#8B5A2B] flex items-center justify-center border border-[#8B5A2B]/30">
-              {activeStatsTab === 'playback' ? (
-                <BarChart3 className="w-5 h-5" />
-              ) : (
-                <Upload className="w-5 h-5" />
-              )}
+            <div className="w-11 h-11 rounded-xl bg-[#8B5A2B]/15 flex items-center justify-center border border-[#8B5A2B]/30 shrink-0 p-1">
+              {activeStatsTab === 'playback'
+                ? getAnimatedGifIcon('BarChart', 'w-full h-full')
+                : getAnimatedGifIcon('ChartUp', 'w-full h-full')}
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold font-serif-tc text-[#2C221E]">

@@ -40,111 +40,23 @@ import {
   HALL_ICON_GROUPS,
   HALL_ICON_CATALOG,
 } from '../constants/hallIcons';
+import {
+  THEME_COLOR_OPTIONS,
+  THEME_COLOR_GROUPS,
+  THEME_COLOR_CATALOG,
+} from '../constants/themeColors';
 
-export { ICON_OPTIONS, CATEGORY_ICON_EMOJI_MAP, HALL_ICON_GROUPS, HALL_ICON_CATALOG };
+export {
+  ICON_OPTIONS,
+  CATEGORY_ICON_EMOJI_MAP,
+  HALL_ICON_GROUPS,
+  HALL_ICON_CATALOG,
+  THEME_COLOR_OPTIONS,
+  THEME_COLOR_GROUPS,
+  THEME_COLOR_CATALOG,
+};
 
-export const THEME_COLOR_OPTIONS = [
-  { label: '1. 古銅胡桃棕 (#8B5A2B)', value: '#8B5A2B' },
-  { label: '2. 典藏松針綠 (#2E5A44)', value: '#2E5A44' },
-  { label: '3. 深海學院藍 (#2B4C7E)', value: '#2B4C7E' },
-  { label: '4. 胭脂紫檀紅 (#7A3E65)', value: '#7A3E65' },
-  { label: '5. 琥珀焦糖金 (#B46528)', value: '#B46528' },
-  { label: '6. 沉穩石墨灰 (#3E4C59)', value: '#3E4C59' },
-  { label: '7. 緋紅硃砂印 (#9E2A2B)', value: '#9E2A2B' },
-  { label: '8. 翡翠青瓷綠 (#2A6F68)', value: '#2A6F68' },
-  { label: '9. 皇家靛青藍 (#3B3561)', value: '#3B3561' },
-  { label: '10. 栗木深褐紅 (#6F3B2A)', value: '#6F3B2A' },
-  { label: '11. 橄欖苔原綠 (#556B2F)', value: '#556B2F' },
-  { label: '12. 暮光紫羅蘭 (#5E3A73)', value: '#5E3A73' },
-  { label: '13. 復古磚窯橘 (#B85D3B)', value: '#B85D3B' },
-  { label: '14. 孔雀藍綠釉 (#1F618D)', value: '#1F618D' },
-  { label: '15. 玫瑰暗酒紅 (#802F48)', value: '#802F48' },
-  { label: '16. 暖砂駝絨棕 (#9A7B4F)', value: '#9A7B4F' },
-  { label: '17. 森林冷杉綠 (#1E4631)', value: '#1E4631' },
-  { label: '18. 午夜星空藍 (#1B263B)', value: '#1B263B' },
-  { label: '19. 赭石陶土橘 (#A44A3F)', value: '#A44A3F' },
-  { label: '20. 黑檀墨玉色 (#3A2518)', value: '#3A2518' },
-  { label: '21. 勃艮第酒紅 (#722F37)', value: '#722F37' },
-  { label: '22. 普魯士深藍 (#003153)', value: '#003153' },
-  { label: '23. 帝王祖母綠 (#046307)', value: '#046307' },
-  { label: '24. 拜占庭皇紫 (#702963)', value: '#702963' },
-  { label: '25. 蜜蠟琥珀黃 (#C68B2C)', value: '#C68B2C' },
-  { label: '26. 鐵鏽赤銅紅 (#8B3103)', value: '#8B3103' },
-  { label: '27. 鼠尾草灰綠 (#4F6D5A)', value: '#4F6D5A' },
-  { label: '28. 牛津學院藍 (#14213D)', value: '#14213D' },
-  { label: '29. 丁香煙燻紫 (#6D597A)', value: '#6D597A' },
-  { label: '30. 珊瑚暖茜紅 (#B56576)', value: '#B56576' },
-  { label: '31. 焦糖瑪奇朵 (#7F4F24)', value: '#7F4F24' },
-  { label: '32. 摩卡咖啡褐 (#582F0E)', value: '#582F0E' },
-  { label: '33. 迷迭香深綠 (#333D29)', value: '#333D29' },
-  { label: '34. 柏樹青苔綠 (#414833)', value: '#414833' },
-  { label: '35. 愛琴海湛藍 (#1D4E89)', value: '#1D4E89' },
-  { label: '36. 冰河鋼鐵藍 (#3D5A80)', value: '#3D5A80' },
-  { label: '37. 丹霞赤岩紅 (#9B2226)', value: '#9B2226' },
-  { label: '38. 金秋楓葉橘 (#BB3E03)', value: '#BB3E03' },
-  { label: '39. 桂花薑黃色 (#CA6702)', value: '#CA6702' },
-  { label: '40. 碧波松石綠 (#0A9396)', value: '#0A9396' },
-  { label: '41. 墨池深海青 (#005F73)', value: '#005F73' },
-  { label: '42. 桑椹漿果紫 (#5A189A)', value: '#5A189A' },
-  { label: '43. 鳶尾花藍紫 (#3C096C)', value: '#3C096C' },
-  { label: '44. 櫻桃木深紅 (#641220)', value: '#641220' },
-  { label: '45. 玫瑰木棕紅 (#85182A)', value: '#85182A' },
-  { label: '46. 檀香金棕色 (#99582A)', value: '#99582A' },
-  { label: '47. 亞麻古董褐 (#6C584C)', value: '#6C584C' },
-  { label: '48. 鉛錫典藏灰 (#4A4E69)', value: '#4A4E69' },
-  { label: '49. 玄武岩深灰 (#2B2D42)', value: '#2B2D42' },
-  { label: '50. 曜石黑金棕 (#261A13)', value: '#261A13' },
-  { label: '51. 紫禁城宮牆紅 (#8C1D40)', value: '#8C1D40' },
-  { label: '52. 敦煌飛天赭 (#A64B2A)', value: '#A64B2A' },
-  { label: '53. 龍泉青瓷釉 (#3B7A57)', value: '#3B7A57' },
-  { label: '54. 景泰藍寶色 (#0F4C81)', value: '#0F4C81' },
-  { label: '55. 宣紙古墨灰 (#36454F)', value: '#36454F' },
-  { label: '56. 沉香木琥珀 (#7B4B27)', value: '#7B4B27' },
-  { label: '57. 楠木金絲棕 (#8D5B4C)', value: '#8D5B4C' },
-  { label: '58. 碧玉翡翠綠 (#1B4D3E)', value: '#1B4D3E' },
-  { label: '59. 琉璃瓦琉金 (#B37D14)', value: '#B37D14' },
-  { label: '60. 藏青唐卡藍 (#192A56)', value: '#192A56' },
-  { label: '61. 胭脂海棠紅 (#9E364A)', value: '#9E364A' },
-  { label: '62. 蘇木古韻紫 (#6C3483)', value: '#6C3483' },
-  { label: '63. 竹林幽篁綠 (#2D6A4F)', value: '#2D6A4F' },
-  { label: '64. 遠山黛青色 (#34495E)', value: '#34495E' },
-  { label: '65. 秋菊流金銅 (#B7791F)', value: '#B7791F' },
-  { label: '66. 落日餘暉橘 (#C05621)', value: '#C05621' },
-  { label: '67. 紅檜原木褐 (#744210)', value: '#744210' },
-  { label: '68. 錫蘭紅茶棕 (#8C3820)', value: '#8C3820' },
-  { label: '69. 大吉嶺茶褐 (#6E2C00)', value: '#6E2C00' },
-  { label: '70. 抹茶宇治綠 (#3F6212)', value: '#3F6212' },
-  { label: '71. 焙茶溫潤棕 (#5C4033)', value: '#5C4033' },
-  { label: '72. 伯爵佛手柑 (#4A5568)', value: '#4A5568' },
-  { label: '73. 薰衣草莊園 (#553C9A)', value: '#553C9A' },
-  { label: '74. 波爾多醇酒 (#581845)', value: '#581845' },
-  { label: '75. 威尼斯暗紅 (#781D1D)', value: '#781D1D' },
-  { label: '76. 佛羅倫斯棕 (#6D3B24)', value: '#6D3B24' },
-  { label: '77. 劍橋古院綠 (#1A4731)', value: '#1A4731' },
-  { label: '78. 溫莎皇室藍 (#1E3A8A)', value: '#1E3A8A' },
-  { label: '79. 蘇格蘭格紋綠 (#14532D)', value: '#14532D' },
-  { label: '80. 愛爾蘭翡翠 (#065F46)', value: '#065F46' },
-  { label: '81. 北歐峽灣藍 (#0C4A6E)', value: '#0C4A6E' },
-  { label: '82. 阿爾卑斯松 (#115E59)', value: '#115E59' },
-  { label: '83. 多瑙河深藍 (#1E40AF)', value: '#1E40AF' },
-  { label: '84. 萊茵河古堡灰 (#374151)', value: '#374151' },
-  { label: '85. 維也納金色 (#A16207)', value: '#A16207' },
-  { label: '86. 布拉格紅瓦 (#991B1B)', value: '#991B1B' },
-  { label: '87. 雅典衛城褐 (#78350F)', value: '#78350F' },
-  { label: '88. 羅馬競技石 (#57534E)', value: '#57534E' },
-  { label: '89. 撒哈拉沙金 (#92400E)', value: '#92400E' },
-  { label: '90. 尼羅河藍綠 (#155E75)', value: '#155E75' },
-  { label: '91. 亞馬遜雨林 (#166534)', value: '#166534' },
-  { label: '92. 安地斯山岩 (#44403C)', value: '#44403C' },
-  { label: '93. 京都古剎紅 (#7F1D1D)', value: '#7F1D1D' },
-  { label: '94. 奈良古木棕 (#533A26)', value: '#533A26' },
-  { label: '95. 富士山紺青 (#1E293B)', value: '#1E293B' },
-  { label: '96. 櫻吹雪深茜 (#831843)', value: '#831843' },
-  { label: '97. 紫藤花古紫 (#4C1D95)', value: '#4C1D95' },
-  { label: '98. 銀杏秋葉金 (#854D0E)', value: '#854D0E' },
-  { label: '99. 玉山冷杉青 (#0F766E)', value: '#0F766E' },
-  { label: '100. 阿里山神木棕 (#451A03)', value: '#451A03' },
-];
+// 500 款代表色系清單（THEME_COLOR_OPTIONS）已集中維護於 src/constants/themeColors.ts 並由此重新匯出
 
 // 500 款館廳圖示清單（ICON_OPTIONS）已集中維護於 src/constants/hallIcons.ts 並由此重新匯出
 
@@ -413,6 +325,229 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
 };
 
 // 500 款館廳圖示對應之 Emoji 對照表（CATEGORY_ICON_EMOJI_MAP）已由 src/constants/hallIcons.ts 匯出
+
+interface CategoryThemeColorPickerProps {
+  value: string;
+  onChange: (nextColor: string) => void;
+  label?: string;
+  compact?: boolean;
+}
+
+const COLORS_PER_PAGE = 48;
+
+/** 代表色系 500 色視覺化選擇器（支援即時色票預覽、下拉快選、12 色系分區篩選、搜尋與分頁瀏覽） */
+export const CategoryThemeColorPicker: React.FC<CategoryThemeColorPickerProps> = ({
+  value,
+  onChange,
+  label,
+  compact = false,
+}) => {
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [colorQuery, setColorQuery] = useState('');
+  const [activeGroup, setActiveGroup] = useState<string>('all');
+  const [page, setPage] = useState<number>(1);
+
+  const normalizedValue = (value || '#8B5A2B').toUpperCase();
+
+  const filteredColors = useMemo(() => {
+    const q = colorQuery.trim().toLowerCase();
+    return THEME_COLOR_OPTIONS.filter((c) => {
+      if (activeGroup !== 'all' && c.group !== activeGroup) return false;
+      if (!q) return true;
+      return (
+        c.label.toLowerCase().includes(q) ||
+        c.name.toLowerCase().includes(q) ||
+        c.value.toLowerCase().includes(q)
+      );
+    });
+  }, [colorQuery, activeGroup]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredColors.length / COLORS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pagedColors = useMemo(() => {
+    const start = (safePage - 1) * COLORS_PER_PAGE;
+    return filteredColors.slice(start, start + COLORS_PER_PAGE);
+  }, [filteredColors, safePage]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [colorQuery, activeGroup]);
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <label
+          className={`block font-semibold text-[#5C3A1B] ${
+            compact ? 'text-[11px]' : 'text-xs'
+          }`}
+        >
+          {label || `代表色系（共 ${THEME_COLOR_OPTIONS.length} 種）`}
+        </label>
+        <button
+          type="button"
+          onClick={() => setIsPaletteOpen((prev) => !prev)}
+          className="text-[11px] font-bold text-[#8B5A2B] hover:text-[#5C3A1B] bg-[#FAF4E8] hover:bg-[#EFE2CC] border border-[#D5C5AE] px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1"
+        >
+          <span>
+            {isPaletteOpen
+              ? '收合色票庫'
+              : `展開 ${THEME_COLOR_OPTIONS.length} 款色系`}
+          </span>
+          {isPaletteOpen ? (
+            <ChevronUp className="w-3 h-3" />
+          ) : (
+            <ChevronDown className="w-3 h-3" />
+          )}
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <span
+          className="w-9 h-9 rounded-xl shrink-0 border border-black/15 shadow-xs ring-1 ring-white/40"
+          style={{ backgroundColor: value }}
+          title={`目前色碼：${normalizedValue}`}
+        />
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`flex-1 min-w-0 px-2.5 ${
+            compact ? 'py-1.5 rounded-lg' : 'py-2 rounded-xl'
+          } border border-[#C8B598] bg-white text-xs font-medium focus:outline-none focus:border-[#8B5A2B]`}
+        >
+          {!THEME_COLOR_OPTIONS.some((c) => c.value.toUpperCase() === normalizedValue) && (
+            <option value={value}>自訂色系 ({normalizedValue})</option>
+          )}
+          {THEME_COLOR_OPTIONS.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {isPaletteOpen && (
+        <div className="p-2.5 rounded-xl bg-[#FAF4E8] border border-[#D8C7AE] space-y-2 shadow-inner">
+          {/* 關鍵字或色碼搜尋 */}
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[#8B735B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={colorQuery}
+              onChange={(e) => setColorQuery(e.target.value)}
+              placeholder={`搜尋 ${THEME_COLOR_OPTIONS.length} 款色系名稱或色碼（如：胡桃、青瓷、星空、#2E5A44）...`}
+              className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-[#D5C5AE] bg-white text-xs focus:outline-none focus:border-[#8B5A2B]"
+            />
+            {colorQuery && (
+              <button
+                type="button"
+                onClick={() => setColorQuery('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8B735B] hover:text-[#3A2518] cursor-pointer"
+                title="清除搜尋"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* 12 色系家族快速篩選 */}
+          <div className="flex flex-wrap gap-1">
+            {THEME_COLOR_GROUPS.map((g) => {
+              const active = activeGroup === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setActiveGroup(g.id)}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer ${
+                    active
+                      ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                      : 'bg-white text-[#5C3A1B] border border-[#DFCEB4] hover:bg-[#EFE2CC]'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-white/60 shrink-0"
+                    style={{ backgroundColor: g.swatch }}
+                  />
+                  <span>{g.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 500 色色票網格（每頁 48 色） */}
+          <div className="max-h-56 overflow-y-auto grid grid-cols-3 sm:grid-cols-6 gap-1.5 pr-1">
+            {pagedColors.map((c) => {
+              const isSelected = c.value.toUpperCase() === normalizedValue;
+              return (
+                <button
+                  key={c.value}
+                  type="button"
+                  onClick={() => onChange(c.value)}
+                  title={c.label}
+                  className={`flex flex-col items-center p-1.5 rounded-xl border transition cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#8B5A2B] border-[#5C3A1B] text-white shadow-sm ring-2 ring-[#D4A373]'
+                      : 'bg-white hover:bg-[#F5EBD8] border-[#E5D9C5] text-[#4A3B32]'
+                  }`}
+                >
+                  <span
+                    className="w-full h-7 rounded-lg flex items-center justify-center shadow-2xs border border-black/10"
+                    style={{ backgroundColor: c.value }}
+                  >
+                    {isSelected && <Check className="w-4 h-4 text-white drop-shadow" />}
+                  </span>
+                  <span className="mt-1 text-[10px] leading-tight truncate w-full text-center font-semibold">
+                    {c.name}
+                  </span>
+                  <span
+                    className={`text-[9px] font-mono leading-tight ${
+                      isSelected ? 'text-amber-100' : 'text-[#8B735B]'
+                    }`}
+                  >
+                    {c.value}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {filteredColors.length === 0 ? (
+            <p className="text-[11px] text-center text-[#8B735B] py-3">
+              找不到符合「{colorQuery}」的代表色系
+            </p>
+          ) : (
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#E5D9C5] text-[11px] text-[#5C3A1B]">
+              <span>
+                共 <strong className="font-mono">{filteredColors.length}</strong> 色 · 第{' '}
+                <strong className="font-mono">{safePage}</strong> / {totalPages} 頁
+              </span>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="px-2 py-0.5 rounded-md bg-white border border-[#D5C5AE] hover:bg-[#EFE2CC] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed font-semibold"
+                  >
+                    上一頁
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="px-2 py-0.5 rounded-md bg-white border border-[#D5C5AE] hover:bg-[#EFE2CC] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed font-semibold"
+                  >
+                    下一頁
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export function getCategoryEmoji(iconName: string): string {
   return CATEGORY_ICON_EMOJI_MAP[iconName] || '📖';
@@ -1001,8 +1136,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="px-5 py-4 bg-gradient-to-r from-[#382418] via-[#4C3120] to-[#3A2518] text-[#FAF5EC] flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#D4A373]/40 relative">
           <div className="pointer-events-none absolute bottom-0 inset-x-0 h-[1.5px] library-brass-trim" />
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl brass-plaque text-[#F1D3A2] flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-xl brass-plaque flex items-center justify-center shrink-0 p-1">
+              {getAnimatedGifIcon('Sparkles', 'w-full h-full')}
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold font-serif-tc text-[#FFFDF8] flex flex-wrap items-center gap-2 tracking-wide">
@@ -1094,10 +1229,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         </span>
                         {cat && (
                           <span
-                            className="px-1.5 py-0.2 rounded text-[10px] font-semibold text-white truncate max-w-[120px]"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-semibold text-white truncate max-w-[130px]"
                             style={{ backgroundColor: cat.themeColor }}
                           >
-                            {cat.name}
+                            {getCategoryIcon(cat.icon, 'w-3.5 h-3.5')}
+                            <span className="truncate">{cat.name}</span>
                           </span>
                         )}
                       </div>
@@ -1117,16 +1253,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         className="inline-flex items-center gap-1 font-mono bg-[#FAF4E8] px-1.5 py-0.5 rounded border border-[#E5D9C5] text-[#5C3A1B]"
                         title={`上架日期：${uploadDateStr}`}
                       >
-                        <Calendar className="w-3 h-3 text-[#8B5A2B]" />
+                        {getAnimatedGifIcon('Calendar', 'w-4 h-4')}
                         <span>{uploadDateStr}</span>
                       </span>
                       <span className="inline-flex items-center gap-0.5 font-mono">
-                        <Clock className="w-3 h-3" />
+                        {getAnimatedGifIcon('Watch', 'w-4 h-4')}
                         <span>{formatDuration(item.duration)}</span>
                       </span>
                       {item.speaker && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#F2E8DC] text-[#5C3A1B] font-medium max-w-[110px] truncate">
-                          <User className="w-2.5 h-2.5 shrink-0" />
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#F2E8DC] text-[#5C3A1B] font-medium max-w-[115px] truncate">
+                          {getAnimatedGifIcon('Mic', 'w-4 h-4')}
                           <span className="truncate">{item.speaker}</span>
                         </span>
                       )}
@@ -1206,8 +1342,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="parchment-card rounded-2xl p-5 shadow-md border border-[#DFCEB4] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-[#8B5A2B]/15 text-[#8B5A2B]">
-              <Search className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-xl bg-[#8B5A2B]/15 border border-[#8B5A2B]/25 flex items-center justify-center shrink-0 p-1">
+              {getAnimatedGifIcon('Magnifier', 'w-full h-full')}
             </div>
             <div>
               <h2 className="text-base font-bold font-serif-tc text-[#2C221E] flex flex-wrap items-center gap-2">
@@ -1312,7 +1448,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
           {/* 1. 關鍵字輸入 */}
           <div className="relative sm:col-span-12 md:col-span-6 lg:col-span-3">
-            <Search className="w-4 h-4 text-[#8B735B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
+              {getAnimatedGifIcon('Magnifier', 'w-5 h-5')}
+            </div>
             <input
               type="text"
               placeholder="輸入關鍵字（童話、歷史、標題）..."
@@ -1334,19 +1472,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {/* 2. 館藏分類下拉選單 */}
           <div className="relative sm:col-span-6 md:col-span-3 lg:col-span-3">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
               {categories.find((c) => c.id === quickSearchCategory) ? (
                 <span style={{ color: categories.find((c) => c.id === quickSearchCategory)!.themeColor }}>
                   {getCategoryIcon(categories.find((c) => c.id === quickSearchCategory)!.icon, 'w-5 h-5')}
                 </span>
               ) : (
-                <Sparkles className="w-4 h-4 text-[#8B735B]" />
+                getAnimatedGifIcon('Sparkles', 'w-5 h-5')
               )}
             </div>
             <select
               value={quickSearchCategory}
               onChange={(e) => setQuickSearchCategory(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-[#D5C5AE] bg-white text-xs md:text-sm text-[#2C221E] focus:outline-none focus:border-[#8B5A2B] shadow-inner cursor-pointer appearance-none truncate font-medium"
+              className="w-full pl-10 pr-8 py-2.5 rounded-xl border border-[#D5C5AE] bg-white text-xs md:text-sm text-[#2C221E] focus:outline-none focus:border-[#8B5A2B] shadow-inner cursor-pointer appearance-none truncate font-medium"
             >
               <option value="">✨ 全部館藏分類 (不限)</option>
               {categories.map((c) => {
@@ -1363,11 +1501,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {/* 3. 主講人下拉選單 */}
           <div className="relative sm:col-span-6 md:col-span-3 lg:col-span-3">
-            <User className="w-4 h-4 text-[#8B735B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
+              {getAnimatedGifIcon('Mic', 'w-5 h-5')}
+            </div>
             <select
               value={quickSearchSpeaker}
               onChange={(e) => setQuickSearchSpeaker(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-[#D5C5AE] bg-white text-xs md:text-sm text-[#2C221E] focus:outline-none focus:border-[#8B5A2B] shadow-inner cursor-pointer appearance-none truncate font-medium"
+              className="w-full pl-10 pr-8 py-2.5 rounded-xl border border-[#D5C5AE] bg-white text-xs md:text-sm text-[#2C221E] focus:outline-none focus:border-[#8B5A2B] shadow-inner cursor-pointer appearance-none truncate font-medium"
             >
               <option value="">
                 全部主講人 {availableDashboardSpeakers.speakers.length === 0 ? '(尚無主講人)' : '(不限)'}
@@ -1388,11 +1528,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {/* 4. 類別標籤下拉選單 */}
           <div className="relative sm:col-span-6 md:col-span-3 lg:col-span-3">
-            <Tag className="w-4 h-4 text-[#8B735B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
+              {getAnimatedGifIcon('Tags', 'w-5 h-5')}
+            </div>
             <select
               value={quickSearchTag}
               onChange={(e) => setQuickSearchTag(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-[#D5C5AE] bg-white text-xs md:text-sm text-[#2C221E] focus:outline-none focus:border-[#8B5A2B] shadow-inner cursor-pointer appearance-none truncate font-medium"
+              className="w-full pl-10 pr-8 py-2.5 rounded-xl border border-[#D5C5AE] bg-white text-xs md:text-sm text-[#2C221E] focus:outline-none focus:border-[#8B5A2B] shadow-inner cursor-pointer appearance-none truncate font-medium"
             >
               <option value="">
                 {quickSearchSpeaker
@@ -1608,11 +1750,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         ) : null}
       </div>
 
-      {/* 館藏統計指標卡片（圖書館典藏索引卡片風格） */}
+      {/* 館藏統計指標卡片（圖書館典藏索引卡片風格，4 大指標皆採用 2D GIF 動圖） */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="parchment-card rounded-xl p-5 flex items-center gap-4 border-t-[3px] border-t-[#8B5A2B] hover:-translate-y-0.5 transition-transform">
-          <div className="w-12 h-12 rounded-xl bg-[#8B5A2B]/15 text-[#8B5A2B] border border-[#8B5A2B]/25 flex items-center justify-center shrink-0">
-            <Headphones className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-xl bg-[#8B5A2B]/15 border border-[#8B5A2B]/25 flex items-center justify-center shrink-0 p-1">
+            {getAnimatedGifIcon('Headphones', 'w-full h-full')}
           </div>
           <div>
             <p className="text-xs font-semibold text-[#7A6855] tracking-wider">總館藏語音數</p>
@@ -1623,8 +1765,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         <div className="parchment-card rounded-xl p-5 flex items-center gap-4 border-t-[3px] border-t-[#2E5A44] hover:-translate-y-0.5 transition-transform">
-          <div className="w-12 h-12 rounded-xl bg-[#2E5A44]/15 text-[#2E5A44] border border-[#2E5A44]/25 flex items-center justify-center shrink-0">
-            <Library className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-xl bg-[#2E5A44]/15 border border-[#2E5A44]/25 flex items-center justify-center shrink-0 p-1">
+            {getAnimatedGifIcon('Library', 'w-full h-full')}
           </div>
           <div>
             <p className="text-xs font-semibold text-[#7A6855] tracking-wider">圖書館主題分區</p>
@@ -1635,8 +1777,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         <div className="parchment-card rounded-xl p-5 flex items-center gap-4 border-t-[3px] border-t-[#2B4C7E] hover:-translate-y-0.5 transition-transform">
-          <div className="w-12 h-12 rounded-xl bg-[#2B4C7E]/15 text-[#2B4C7E] border border-[#2B4C7E]/25 flex items-center justify-center shrink-0">
-            <Clock className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-xl bg-[#2B4C7E]/15 border border-[#2B4C7E]/25 flex items-center justify-center shrink-0 p-1">
+            {getAnimatedGifIcon('Watch', 'w-full h-full')}
           </div>
           <div>
             <p className="text-xs font-semibold text-[#7A6855] tracking-wider">典藏總語音檔時長</p>
@@ -1648,8 +1790,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         <div className="parchment-card rounded-xl p-5 flex flex-col justify-between border-t-[3px] border-t-[#7A3E65] hover:-translate-y-0.5 transition-transform">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-[#7A3E65]/15 text-[#7A3E65] border border-[#7A3E65]/25 flex items-center justify-center shrink-0">
-              <Layers className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-xl bg-[#7A3E65]/15 border border-[#7A3E65]/25 flex items-center justify-center shrink-0 p-1">
+              {getAnimatedGifIcon('BarChart', 'w-full h-full')}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-[#7A6855] tracking-wider">各館藏主題語音數</p>
@@ -2786,26 +2928,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#5C3A1B] mb-1">
-                    代表色系 (共 {THEME_COLOR_OPTIONS.length} 色)
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="w-8 h-8 rounded-lg shrink-0 border border-black/15 shadow-xs"
-                      style={{ backgroundColor: newCatColor }}
-                    />
-                    <select
-                      value={newCatColor}
-                      onChange={(e) => setNewCatColor(e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-lg border border-[#D5C5AE] bg-white text-xs font-medium focus:outline-none focus:border-[#8B5A2B]"
-                    >
-                      {THEME_COLOR_OPTIONS.map((c) => (
-                        <option key={c.value} value={c.value}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <CategoryThemeColorPicker
+                    value={newCatColor}
+                    onChange={setNewCatColor}
+                    label={`代表色系（共 ${THEME_COLOR_OPTIONS.length} 色）`}
+                  />
                 </div>
 
                 <div>

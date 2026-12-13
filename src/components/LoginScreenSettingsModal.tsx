@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
-  LayoutTemplate,
 } from 'lucide-react';
 import { LoginScreenConfig } from '../types';
 import {
@@ -15,7 +14,12 @@ import {
   loadLoginScreenConfig,
   saveLoginScreenConfig,
 } from '../services/storageService';
-import { ICON_OPTIONS, getCategoryIcon } from './DashboardView';
+import {
+  ICON_OPTIONS,
+  getCategoryIcon,
+  getAnimatedGifIcon,
+  CategoryGifIconPicker,
+} from './DashboardView';
 
 interface LoginScreenSettingsModalProps {
   isOpen: boolean;
@@ -97,8 +101,8 @@ export const LoginScreenSettingsModal: React.FC<LoginScreenSettingsModalProps> =
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-[#E5D9C5] bg-[#F8F3E8] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-[#8B5A2B]/15 text-[#8B5A2B] border border-[#8B5A2B]/20">
-              <LayoutTemplate className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-xl bg-[#8B5A2B]/15 border border-[#8B5A2B]/25 flex items-center justify-center shrink-0 p-1">
+              {getAnimatedGifIcon('Easel', 'w-full h-full')}
             </div>
             <div>
               <h2 className="text-lg font-serif-tc font-bold text-[#2C221E] flex items-center gap-2">
@@ -108,7 +112,7 @@ export const LoginScreenSettingsModal: React.FC<LoginScreenSettingsModalProps> =
                 </span>
               </h2>
               <p className="text-xs text-[#7A6855]">
-                自訂系統登入畫面最上方的圖示（50 種典藏圖示）與圖示下方的標題文字
+                自訂系統登入畫面最上方的圖示（{ICON_OPTIONS.length} 款 2D 動態圖示）與圖示下方的標題文字
               </p>
             </div>
           </div>
@@ -162,35 +166,16 @@ export const LoginScreenSettingsModal: React.FC<LoginScreenSettingsModalProps> =
             </div>
           </div>
 
-          {/* 設定項目 a：最上方圖示下拉選單 (50個選項) */}
+          {/* 設定項目 a：最上方 500 款 2D 動圖選擇器 */}
           <div className="p-4 rounded-xl bg-[#FAF4E8] border border-[#E2D5C1] space-y-2.5">
-            <div className="flex items-center justify-between">
-              <label className="block text-xs sm:text-sm font-bold text-[#2C221E]">
-                1. 登入畫面最上方的圖示（下拉選取）
-              </label>
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#8B5A2B]/15 text-[#5C3A1B] font-mono font-semibold">
-                共 {ICON_OPTIONS.length} 個圖示選項
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#8B5A2B] to-[#5C3A1B] text-[#FAF5EC] flex items-center justify-center shrink-0 shadow-sm ring-2 ring-[#D4A373]/40 p-1">
-                {getCategoryIcon(selectedIcon, 'w-full h-full')}
-              </div>
-              <select
-                value={selectedIcon}
-                onChange={(e) => setSelectedIcon(e.target.value)}
-                className="flex-1 px-3.5 py-2.5 bg-white border border-[#D5C5AE] rounded-xl text-[#2C221E] text-sm font-medium focus:outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/20 cursor-pointer shadow-2xs"
-              >
-                {ICON_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <CategoryGifIconPicker
+              value={selectedIcon}
+              onChange={setSelectedIcon}
+              themeColor="#8B5A2B"
+              label={`1. 登入畫面最上方的圖示（共 ${ICON_OPTIONS.length} 款 2D GIF 動圖）`}
+            />
             <p className="text-[11px] text-[#7A6855]">
-              💡 請從下拉選單中選取要在系統登入畫面最上方顯示的主題圖示（共提供 50 種典藏圖示）。
+              💡 可直接展開 500 款 2D 動圖圖庫挑選要在系統登入畫面最上方顯示的主題圖示。
             </p>
           </div>
 

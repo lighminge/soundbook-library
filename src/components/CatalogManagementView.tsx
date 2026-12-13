@@ -57,6 +57,7 @@ import {
   getCategoryIcon,
   getCategoryEmoji,
   CategoryGifIconPicker,
+  CategoryThemeColorPicker,
   THEME_COLOR_OPTIONS,
   ICON_OPTIONS,
 } from './DashboardView';
@@ -1706,26 +1707,11 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
 
                     <div className="space-y-2.5">
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#5C3A1B] mb-1">
-                          代表色系（共 {THEME_COLOR_OPTIONS.length} 種）
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="w-7 h-7 rounded-lg shrink-0 border border-[#C8B598] shadow-2xs"
-                            style={{ backgroundColor: editCatColor }}
-                          />
-                          <select
-                            value={editCatColor}
-                            onChange={(e) => setEditCatColor(e.target.value)}
-                            className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[#C8B598] bg-white text-xs"
-                          >
-                            {THEME_COLOR_OPTIONS.map((c) => (
-                              <option key={c.value} value={c.value}>
-                                {c.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                        <CategoryThemeColorPicker
+                          value={editCatColor}
+                          onChange={setEditCatColor}
+                          compact
+                        />
                       </div>
                       <div>
                         <CategoryGifIconPicker
@@ -3211,26 +3197,10 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#5C3A1B] mb-1">
-                    代表色系（共 {THEME_COLOR_OPTIONS.length} 種）
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="w-8 h-8 rounded-lg shrink-0 border border-[#C8B598] shadow-2xs"
-                      style={{ backgroundColor: newCatColor }}
-                    />
-                    <select
-                      value={newCatColor}
-                      onChange={(e) => setNewCatColor(e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-xl border border-[#C8B598] bg-white text-xs font-medium"
-                    >
-                      {THEME_COLOR_OPTIONS.map((c) => (
-                        <option key={c.value} value={c.value}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <CategoryThemeColorPicker
+                    value={newCatColor}
+                    onChange={setNewCatColor}
+                  />
                 </div>
                 <div>
                   <CategoryGifIconPicker
