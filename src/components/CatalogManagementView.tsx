@@ -55,6 +55,7 @@ import {
 import {
   formatDuration,
   getCategoryIcon,
+  getAnimatedGifIcon,
   getCategoryEmoji,
   CategoryGifIconPicker,
   CategoryThemeColorPicker,
@@ -2449,46 +2450,49 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                           {/* 清單序號：依照查詢條件從 1 開始的序號 */}
                           <span
-                            className="px-2 py-0.5 rounded bg-[#3A2518] text-white font-mono text-[10px] font-bold shrink-0"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#3A2518] text-white font-mono text-[10px] font-bold shrink-0"
                             title={`清單序號：第 ${listSeq} 筆`}
                           >
-                            #{listSeq}
+                            {getAnimatedGifIcon('Star', 'w-3.5 h-3.5')}
+                            <span>#{listSeq}</span>
                           </span>
                           {/* 獨立語音檔編號：館藏分類編號 + 流水號 (號碼從 1 開始，依上傳順序編號) */}
                           <span
-                            className="px-2 py-0.5 rounded bg-[#FAF4E8] border border-[#D5C5AE] text-[#5C3A1B] font-mono text-[10px] font-bold shadow-xs shrink-0"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF4E8] border border-[#D5C5AE] text-[#5C3A1B] font-mono text-[10px] font-bold shadow-xs shrink-0"
                             title="語音檔獨立編號（館藏分類編號 + 上傳順序流水號）"
                           >
-                            {callNumber}
+                            {getAnimatedGifIcon('Bookmark', 'w-3.5 h-3.5')}
+                            <span>{callNumber}</span>
                           </span>
                           {currentCat && (
                             <span
-                              className="px-2 py-0.5 rounded text-[10px] font-semibold text-white shrink-0"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold text-white shrink-0"
                               style={{ backgroundColor: currentCat.themeColor }}
                             >
-                              [{currentCat.code}] {currentCat.name}
+                              {getCategoryIcon(currentCat.icon, 'w-4 h-4')}
+                              <span>[{currentCat.code}] {currentCat.name}</span>
                             </span>
                           )}
                           {/* 語音檔案類型（例如：MP3, WAV, M4A 等） */}
                           <span
-                            className="px-2 py-0.5 rounded-md bg-[#2B4C7E]/12 border border-[#2B4C7E]/30 text-[#2B4C7E] font-mono text-[10px] font-bold tracking-wider flex items-center gap-1 shadow-2xs shrink-0"
+                            className="px-2 py-0.5 rounded-md bg-[#2B4C7E]/12 border border-[#2B4C7E]/30 text-[#2B4C7E] font-mono text-[10px] font-bold tracking-wider inline-flex items-center gap-1 shadow-2xs shrink-0"
                             title={`語音檔案類型：${fileType}`}
                           >
-                            <FileAudio className="w-3 h-3 text-[#2B4C7E]" />
+                            {getAnimatedGifIcon('FileAudio', 'w-4 h-4')}
                             <span>{fileType}</span>
                           </span>
                           {item.speaker && (
                             <span
-                              className="px-2 py-0.5 rounded bg-[#8B5A2B]/15 border border-[#8B5A2B]/30 text-[#5C3A1B] font-semibold text-[10px] flex items-center gap-1 shrink-0"
+                              className="px-2 py-0.5 rounded bg-[#8B5A2B]/15 border border-[#8B5A2B]/30 text-[#5C3A1B] font-semibold text-[10px] inline-flex items-center gap-1 shrink-0"
                               title={`主講人：${item.speaker}`}
                             >
-                              <User className="w-2.5 h-2.5 text-[#8B5A2B]" />
+                              {getAnimatedGifIcon('Mic', 'w-4 h-4')}
                               <span>主講人: {item.speaker}</span>
                             </span>
                           )}
-                          <span className="text-xs font-mono text-[#7A6855] flex items-center gap-1 shrink-0">
-                            <Clock className="w-3 h-3" />
-                            {formatDuration(item.duration)}
+                          <span className="text-xs font-mono text-[#7A6855] inline-flex items-center gap-1 shrink-0">
+                            {getAnimatedGifIcon('Watch', 'w-4 h-4')}
+                            <span>{formatDuration(item.duration)}</span>
                           </span>
                         </div>
                       </div>
@@ -2713,15 +2717,15 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                     {/* 第二列：語音檔案名稱修改（左側寬敞空間，儲存按鈕絕不被遮擋） */}
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-[#FAF6EE] p-3 rounded-xl border border-[#E5D9C5]">
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <label className="text-xs font-bold text-[#5C3A1B] flex items-center gap-1">
-                          <FileText className="w-3.5 h-3.5 text-[#8B5A2B]" />
+                        <label className="text-xs font-bold text-[#5C3A1B] inline-flex items-center gap-1">
+                          {getAnimatedGifIcon('FileText', 'w-4 h-4')}
                           <span>語音檔案名稱：</span>
                         </label>
                         <span
-                          className="px-1.5 py-0.5 rounded bg-[#2B4C7E]/12 border border-[#2B4C7E]/30 text-[#2B4C7E] font-mono text-[10px] font-bold tracking-wider flex items-center gap-0.5"
+                          className="px-1.5 py-0.5 rounded bg-[#2B4C7E]/12 border border-[#2B4C7E]/30 text-[#2B4C7E] font-mono text-[10px] font-bold tracking-wider inline-flex items-center gap-1"
                           title={`語音檔案類型：${fileType}`}
                         >
-                          <FileAudio className="w-2.5 h-2.5" />
+                          {getAnimatedGifIcon('FileAudio', 'w-3.5 h-3.5')}
                           <span>{fileType}</span>
                         </span>
                       </div>
@@ -2773,8 +2777,11 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FAF6EE] p-3 rounded-xl border border-[#E5D9C5]">
                       {/* 左側：所屬館藏分類 */}
                       <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0 w-full sm:w-auto">
-                        <span className="text-xs font-semibold text-[#5C3A1B] shrink-0">
-                          所屬館藏分類：
+                        <span className="text-xs font-semibold text-[#5C3A1B] shrink-0 inline-flex items-center gap-1">
+                          {currentCat
+                            ? getCategoryIcon(currentCat.icon, 'w-4 h-4')
+                            : getAnimatedGifIcon('Library', 'w-4 h-4')}
+                          <span>所屬館藏分類：</span>
                         </span>
                         <select
                           value={item.categoryId}
@@ -2793,8 +2800,8 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
 
                       {/* 右側：主講人下拉選單（包含新增、修改、刪除）與快捷操作按鈕 */}
                       <div className="flex flex-wrap items-center gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-[#E2D5C1] min-w-0 w-full sm:w-auto">
-                        <label className="text-xs font-bold text-[#5C3A1B] shrink-0 flex items-center gap-1">
-                          <User className="w-3.5 h-3.5 text-[#8B5A2B]" />
+                        <label className="text-xs font-bold text-[#5C3A1B] shrink-0 inline-flex items-center gap-1">
+                          {getAnimatedGifIcon('Mic', 'w-4 h-4')}
                           <span>主講人：</span>
                         </label>
 
@@ -2905,8 +2912,9 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                                 onChange={() => handleToggleAudioItemGuestAccess(item)}
                                 className="w-4 h-4 rounded accent-[#2E5A44] cursor-pointer shrink-0"
                               />
-                              <span className="text-xs font-bold text-[#2C221E]">
-                                開放訪客瀏覽
+                              <span className="text-xs font-bold text-[#2C221E] inline-flex items-center gap-1">
+                                {getAnimatedGifIcon(itemAllowGuest ? 'Globe' : 'Lock', 'w-4 h-4')}
+                                <span>開放訪客瀏覽</span>
                               </span>
                               <span className="text-[11px] text-[#6E5D4F]">
                                 {itemAllowGuest
@@ -2917,13 +2925,14 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                               </span>
                             </div>
                             <span
-                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
+                              className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
                                 itemAllowGuest
                                   ? 'bg-emerald-600 text-white'
                                   : 'bg-[#E5D9C5] text-[#5C3A1B]'
                               }`}
                             >
-                              {itemAllowGuest ? '已開啟' : '已關閉'}
+                              {getAnimatedGifIcon(itemAllowGuest ? 'Sparkles' : 'Lock', 'w-3.5 h-3.5')}
+                              <span>{itemAllowGuest ? '已開啟' : '已關閉'}</span>
                             </span>
                           </label>
                         </div>
@@ -2936,8 +2945,8 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                     {/* 左欄 5 欄：說明內容即時編輯（高度自動伸展，底部與右方類別標籤區塊貼齊） */}
                     <div className="lg:col-span-5 flex flex-col space-y-2 bg-[#FAF6EE] p-3.5 rounded-xl border border-[#E5D9C5] h-full">
                       <div className="flex items-center justify-between shrink-0">
-                        <label className="text-xs font-bold text-[#5C3A1B] flex items-center gap-1.5">
-                          <FileText className="w-3.5 h-3.5 text-[#8B5A2B]" />
+                        <label className="text-xs font-bold text-[#5C3A1B] inline-flex items-center gap-1.5">
+                          {getAnimatedGifIcon('NotebookPen', 'w-4 h-4')}
                           <span>館藏說明內容（修改後自動即時儲存）：</span>
                         </label>
                         {editingDescriptions[item.id] !== undefined &&
@@ -2972,8 +2981,8 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                     <div className="lg:col-span-7 space-y-2.5 bg-[#FAF6EE] p-3.5 rounded-xl border border-[#E5D9C5] flex flex-col justify-between h-full">
                       <div className="space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <label className="text-xs font-bold text-[#2E5A44] flex items-center gap-1.5">
-                            <Tag className="w-3.5 h-3.5" />
+                          <label className="text-xs font-bold text-[#2E5A44] inline-flex items-center gap-1.5">
+                            {getAnimatedGifIcon('Tags', 'w-4 h-4')}
                             <span>
                               類別標籤設定（目前已標記 {itemTags.length} 個類別）：
                             </span>
@@ -2995,7 +3004,7 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                                 key={tag}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2E5A44] text-white text-xs font-semibold shadow-2xs"
                               >
-                                <Tag className="w-3 h-3" />
+                                {getAnimatedGifIcon('Tags', 'w-4 h-4')}
                                 <span>{tag}</span>
                                 <button
                                   type="button"
@@ -3027,7 +3036,7 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                                 key={presetTag}
                                 type="button"
                                 onClick={() => handleToggleItemTag(item, presetTag)}
-                                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold transition border cursor-pointer ${
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold transition border cursor-pointer ${
                                   isTagged
                                     ? 'bg-[#2E5A44]/20 text-[#2E5A44] border-[#2E5A44]'
                                     : 'bg-white text-[#5C3A1B] border-[#D5C5AE] hover:border-[#8B5A2B]'
@@ -3038,7 +3047,8 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                                     : `點擊為此語音檔標記「${presetTag}」`
                                 }
                               >
-                                {isTagged ? `✓ ${presetTag}` : `+ ${presetTag}`}
+                                {getAnimatedGifIcon(isTagged ? 'Star' : 'Tags', 'w-3.5 h-3.5')}
+                                <span>{isTagged ? `✓ ${presetTag}` : `+ ${presetTag}`}</span>
                               </button>
                             );
                           })}
@@ -3051,7 +3061,7 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                             className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold text-[#8B5A2B] hover:text-white hover:bg-[#8B5A2B] border border-[#8B5A2B]/40 transition cursor-pointer"
                             title="開啟類別標籤管理（新增、修改、刪除、排序）"
                           >
-                            <Tag className="w-3 h-3" />
+                            {getAnimatedGifIcon('Tags', 'w-3.5 h-3.5')}
                             <span>類別標籤管理</span>
                           </button>
                         </div>

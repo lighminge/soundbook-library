@@ -2602,7 +2602,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 
                               {/* 語音檔獨立編號（館藏分類編號 + 上傳順序流水號） */}
-                              <span className="absolute top-2.5 left-5 px-2.5 py-0.5 rounded bg-black/75 text-[#F6E6D2] font-mono text-[11px] backdrop-blur-xs flex items-center shadow-sm">
+                              <span className="absolute top-2.5 left-5 px-2 py-0.5 rounded bg-black/75 text-[#F6E6D2] font-mono text-[11px] backdrop-blur-xs inline-flex items-center gap-1 shadow-sm">
+                                {getAnimatedGifIcon('Bookmark', 'w-4 h-4')}
                                 <span className="text-amber-300 font-bold tracking-wider">{callNumber}</span>
                               </span>
 
@@ -2627,28 +2628,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 )}
                               </span>
 
-                              {/* 時長、主講人與插圖數量（時長與展演圖中間顯示主講人） */}
+                              {/* 時長、主講人與插圖數量（時長與展演圖中間顯示主講人，全面升級為 2D GIF 動圖） */}
                               <div className="absolute bottom-2.5 left-5 right-3 flex items-center justify-between gap-1 text-white text-xs">
                                 {/* 時長 */}
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/65 backdrop-blur-xs shrink-0 shadow-xs">
-                                  <Clock className="w-3 h-3 text-amber-300" />
+                                  {getAnimatedGifIcon('Watch', 'w-4 h-4')}
                                   <span className="font-mono text-[11px]">{formatDuration(item.duration)}</span>
                                 </span>
 
                                 {/* 顯示主講人（位於時長與展演圖中間） */}
                                 <span
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/65 backdrop-blur-xs text-[11px] max-w-[110px] truncate shrink-0 shadow-xs border border-white/10"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/65 backdrop-blur-xs text-[11px] max-w-[115px] truncate shrink-0 shadow-xs border border-white/10"
                                   title={item.speaker ? `主講人：${item.speaker}` : '主講人：尚未指定'}
                                 >
-                                  <User className="w-3 h-3 text-amber-300 shrink-0" />
+                                  {getAnimatedGifIcon('Mic', 'w-4 h-4')}
                                   <span className={`truncate ${item.speaker ? 'text-[#F3D5B5] font-medium' : 'text-white/60 italic'}`}>
                                     {item.speaker || '未指定'}
                                   </span>
                                 </span>
 
                                 {/* 展演圖數量 */}
-                                <span className="px-2 py-0.5 rounded bg-black/65 backdrop-blur-xs text-[11px] text-amber-200 shrink-0 shadow-xs">
-                                  {item.playbackDisplay.slides.length} 張展演圖
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/65 backdrop-blur-xs text-[11px] text-amber-200 shrink-0 shadow-xs">
+                                  {getAnimatedGifIcon('Camera', 'w-4 h-4')}
+                                  <span>{item.playbackDisplay.slides.length} 張展演圖</span>
                                 </span>
                               </div>
                             </div>
@@ -2656,26 +2658,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             {/* 書籍資訊內容 */}
                             <div className="flex-1 p-4 pl-5 flex flex-col justify-between space-y-3">
                               <div>
-                                {/* 語音檔獨立編號與所屬館藏分類 + 主講人 */}
+                                {/* 語音檔獨立編號與所屬館藏分類 + 主講人 + 類別標籤（皆升級為 2D GIF 動圖） */}
                                 <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-                                  <span className="px-2 py-0.5 rounded bg-[#FAF4E8] border border-[#D5C5AE] text-[#5C3A1B] font-mono text-[10px] font-bold shadow-xs">
-                                    {callNumber}
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF4E8] border border-[#D5C5AE] text-[#5C3A1B] font-mono text-[10px] font-bold shadow-xs">
+                                    {getAnimatedGifIcon('Bookmark', 'w-3.5 h-3.5')}
+                                    <span>{callNumber}</span>
                                   </span>
                                   <span
-                                    className="px-2 py-0.5 rounded text-[10px] font-semibold text-white"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold text-white"
                                     style={{ backgroundColor: category.themeColor }}
                                   >
-                                    [{category.code}] {category.name}
+                                    {getCategoryIcon(category.icon, 'w-4 h-4')}
+                                    <span>[{category.code}] {category.name}</span>
                                   </span>
                                   {item.speaker && (
                                     <span
-                                      className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[10px] font-medium bg-[#F0E6D8] text-[#5C3A1B] border border-[#D8C7B2]"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-[#F0E6D8] text-[#5C3A1B] border border-[#D8C7B2]"
                                       title={`主講人：${item.speaker}`}
                                     >
-                                      <User className="w-2.5 h-2.5" />
+                                      {getAnimatedGifIcon('Mic', 'w-3.5 h-3.5')}
                                       <span>{item.speaker}</span>
                                     </span>
                                   )}
+                                  {(item.tags || []).map((tag) => (
+                                    <span
+                                      key={tag}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#2E5A44]/12 text-[#2E5A44] border border-[#2E5A44]/25"
+                                    >
+                                      {getAnimatedGifIcon('Tags', 'w-3.5 h-3.5')}
+                                      <span>#{tag}</span>
+                                    </span>
+                                  ))}
                                 </div>
                                 <BookshelfCardTitle title={item.title} size="base" />
                                 <p className="text-xs text-[#6E5D4F] mt-1.5 line-clamp-2 leading-relaxed">
