@@ -34,6 +34,14 @@ import {
 } from 'lucide-react';
 import { AudioItem, Category } from '../types';
 import { getAudioItemCallNumberMap } from '../utils/audioFileUtils';
+import {
+  ICON_OPTIONS,
+  CATEGORY_ICON_EMOJI_MAP,
+  HALL_ICON_GROUPS,
+  HALL_ICON_CATALOG,
+} from '../constants/hallIcons';
+
+export { ICON_OPTIONS, CATEGORY_ICON_EMOJI_MAP, HALL_ICON_GROUPS, HALL_ICON_CATALOG };
 
 export const THEME_COLOR_OPTIONS = [
   { label: '1. 古銅胡桃棕 (#8B5A2B)', value: '#8B5A2B' },
@@ -138,108 +146,7 @@ export const THEME_COLOR_OPTIONS = [
   { label: '100. 阿里山神木棕 (#451A03)', value: '#451A03' },
 ];
 
-export const ICON_OPTIONS = [
-  { label: '1. 書籍典藏 (BookOpen)', value: 'BookOpen' },
-  { label: '2. 歷史殿堂 (Landmark)', value: 'Landmark' },
-  { label: '3. 探索羅盤 (Compass)', value: 'Compass' },
-  { label: '4. 文學羽毛筆 (Feather)', value: 'Feather' },
-  { label: '5. 音樂旋律 (Music)', value: 'Music' },
-  { label: '6. 世界寰宇 (Globe)', value: 'Globe' },
-  { label: '7. 語音麥克風 (Mic)', value: 'Mic' },
-  { label: '8. 聆聽耳機 (Headphones)', value: 'Headphones' },
-  { label: '9. 靈感星光 (Sparkles)', value: 'Sparkles' },
-  { label: '10. 溫馨愛心 (Heart)', value: 'Heart' },
-  { label: '11. 精選星標 (Star)', value: 'Star' },
-  { label: '12. 榮譽獎章 (Award)', value: 'Award' },
-  { label: '13. 古典卷軸 (Scroll)', value: 'Scroll' },
-  { label: '14. 學術教育 (GraduationCap)', value: 'GraduationCap' },
-  { label: '15. 藝術調色盤 (Palette)', value: 'Palette' },
-  { label: '16. 影像劇院 (Film)', value: 'Film' },
-  { label: '17. 午後咖啡 (Coffee)', value: 'Coffee' },
-  { label: '18. 晨光暖陽 (Sun)', value: 'Sun' },
-  { label: '19. 夜讀月光 (Moon)', value: 'Moon' },
-  { label: '20. 自然山林 (Trees)', value: 'Trees' },
-  { label: '21. 精裝書冊 (Book)', value: 'Book' },
-  { label: '22. 典藏書籤 (Bookmark)', value: 'Bookmark' },
-  { label: '23. 皇家王冠 (Crown)', value: 'Crown' },
-  { label: '24. 璀璨寶石 (Gem)', value: 'Gem' },
-  { label: '25. 熱情火炬 (Flame)', value: 'Flame' },
-  { label: '26. 雲端漫遊 (Cloud)', value: 'Cloud' },
-  { label: '27. 晴雨故事 (Umbrella)', value: 'Umbrella' },
-  { label: '28. 航海船錨 (Anchor)', value: 'Anchor' },
-  { label: '29. 遠洋帆船 (Ship)', value: 'Ship' },
-  { label: '30. 環球飛行 (Plane)', value: 'Plane' },
-  { label: '31. 鐵道列車 (Train)', value: 'Train' },
-  { label: '32. 公路旅行 (Car)', value: 'Car' },
-  { label: '33. 單車漫遊 (Bike)', value: 'Bike' },
-  { label: '34. 攝影紀實 (Camera)', value: 'Camera' },
-  { label: '35. 影音錄像 (Video)', value: 'Video' },
-  { label: '36. 廣播電台 (Radio)', value: 'Radio' },
-  { label: '37. 電視頻道 (Tv)', value: 'Tv' },
-  { label: '38. 音響劇院 (Speaker)', value: 'Speaker' },
-  { label: '39. 館藏鐘聲 (Bell)', value: 'Bell' },
-  { label: '40. 驚喜禮盒 (Gift)', value: 'Gift' },
-  { label: '41. 智慧之鑰 (Key)', value: 'Key' },
-  { label: '42. 秘藏封印 (Lock)', value: 'Lock' },
-  { label: '43. 守護盾牌 (Shield)', value: 'Shield' },
-  { label: '44. 冠軍獎盃 (Trophy)', value: 'Trophy' },
-  { label: '45. 領航旗幟 (Flag)', value: 'Flag' },
-  { label: '46. 探索地圖 (Map)', value: 'Map' },
-  { label: '47. 方向導航 (Navigation)', value: 'Navigation' },
-  { label: '48. 壯麗山岳 (Mountain)', value: 'Mountain' },
-  { label: '49. 花園綻放 (Flower2)', value: 'Flower2' },
-  { label: '50. 綠葉生態 (Leaf)', value: 'Leaf' },
-  { label: '51. 圖書總館 (Library)', value: 'Library' },
-  { label: '52. 珍藏書冊 (BookMarked)', value: 'BookMarked' },
-  { label: '53. 讀書筆記 (NotebookPen)', value: 'NotebookPen' },
-  { label: '54. 文獻篇章 (FileText)', value: 'FileText' },
-  { label: '55. 有聲檔案 (FileAudio)', value: 'FileAudio' },
-  { label: '56. 黑膠唱片 (Disc)', value: 'Disc' },
-  { label: '57. 聲波放送 (Volume2)', value: 'Volume2' },
-  { label: '58. 播客節目 (Podcast)', value: 'Podcast' },
-  { label: '59. 戲劇舞台 (Theater)', value: 'Theater' },
-  { label: '60. 電影場記 (Clapperboard)', value: 'Clapperboard' },
-  { label: '61. 水彩畫筆 (Brush)', value: 'Brush' },
-  { label: '62. 鋼筆創作 (PenTool)', value: 'PenTool' },
-  { label: '63. 奇幻魔法 (Wand2)', value: 'Wand2' },
-  { label: '64. 創意靈感 (Lightbulb)', value: 'Lightbulb' },
-  { label: '65. 思維哲學 (Brain)', value: 'Brain' },
-  { label: '66. 科普原子 (Atom)', value: 'Atom' },
-  { label: '67. 科學顯微 (Microscope)', value: 'Microscope' },
-  { label: '68. 天文觀測 (Telescope)', value: 'Telescope' },
-  { label: '69. 太空火箭 (Rocket)', value: 'Rocket' },
-  { label: '70. 星球軌道 (Orbit)', value: 'Orbit' },
-  { label: '71. 破曉日出 (Sunrise)', value: 'Sunrise' },
-  { label: '72. 黃昏夕陽 (Sunset)', value: 'Sunset' },
-  { label: '73. 希望彩虹 (Rainbow)', value: 'Rainbow' },
-  { label: '74. 冬日雪花 (Snowflake)', value: 'Snowflake' },
-  { label: '75. 清風徐來 (Wind)', value: 'Wind' },
-  { label: '76. 海洋潮汐 (Waves)', value: 'Waves' },
-  { label: '77. 甘露水滴 (Droplets)', value: 'Droplets' },
-  { label: '78. 春芽新生 (Sprout)', value: 'Sprout' },
-  { label: '79. 蒼翠松柏 (TreePine)', value: 'TreePine' },
-  { label: '80. 飛鳥鳴啼 (Bird)', value: 'Bird' },
-  { label: '81. 悠游魚群 (Fish)', value: 'Fish' },
-  { label: '82. 溫馴貓咪 (Cat)', value: 'Cat' },
-  { label: '83. 忠實小狗 (Dog)', value: 'Dog' },
-  { label: '84. 童話白兔 (Rabbit)', value: 'Rabbit' },
-  { label: '85. 森林松鼠 (Squirrel)', value: 'Squirrel' },
-  { label: '86. 長壽靈龜 (Turtle)', value: 'Turtle' },
-  { label: '87. 昆蟲百科 (Bug)', value: 'Bug' },
-  { label: '88. 海洋貝殼 (Shell)', value: 'Shell' },
-  { label: '89. 童話城堡 (Castle)', value: 'Castle' },
-  { label: '90. 古典禮堂 (Church)', value: 'Church' },
-  { label: '91. 現代建築 (Building2)', value: 'Building2' },
-  { label: '92. 溫馨家園 (Home)', value: 'Home' },
-  { label: '93. 露營帳篷 (Tent)', value: 'Tent' },
-  { label: '94. 榮耀勳章 (Medal)', value: 'Medal' },
-  { label: '95. 時光沙漏 (Hourglass)', value: 'Hourglass' },
-  { label: '96. 經典懷錶 (Watch)', value: 'Watch' },
-  { label: '97. 歲月日曆 (Calendar)', value: 'Calendar' },
-  { label: '98. 書信傳情 (Mail)', value: 'Mail' },
-  { label: '99. 益智拼圖 (Puzzle)', value: 'Puzzle' },
-  { label: '100. 互動樂園 (Gamepad2)', value: 'Gamepad2' },
-];
+// 500 款館廳圖示清單（ICON_OPTIONS）已集中維護於 src/constants/hallIcons.ts 並由此重新匯出
 
 interface DashboardViewProps {
   categories: Category[];
@@ -291,7 +198,7 @@ export function getAnimatedGifIcon(iconName: string, className = 'w-5 h-5') {
   );
 }
 
-/** 館廳圖示（100 種全數轉換為 2D GIF 動圖，全系統共用） */
+/** 館廳圖示（500 種全數轉換為 12 幀獨立運作 2D GIF 動圖，全系統共用） */
 export function getCategoryIcon(iconName: string, className = 'w-5 h-5') {
   return getAnimatedGifIcon(iconName, className);
 }
@@ -304,7 +211,9 @@ interface CategoryGifIconPickerProps {
   compact?: boolean;
 }
 
-/** 館廳圖示 2D GIF 視覺化選擇器（支援即時預覽、下拉快選與 100 款 2D 動圖圖庫展開挑選） */
+const ICONS_PER_PAGE = 48;
+
+/** 館廳圖示 2D GIF 視覺化選擇器（支援即時預覽、下拉快選、12 主題分區篩選、搜尋與分頁瀏覽 500 款 2D 動圖） */
 export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
   value,
   onChange,
@@ -314,15 +223,30 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
 }) => {
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [iconQuery, setIconQuery] = useState('');
+  const [activeGroup, setActiveGroup] = useState<string>('all');
+  const [page, setPage] = useState<number>(1);
 
   const filteredIcons = useMemo(() => {
     const q = iconQuery.trim().toLowerCase();
-    if (!q) return ICON_OPTIONS;
-    return ICON_OPTIONS.filter(
-      (ic) =>
+    return ICON_OPTIONS.filter((ic) => {
+      if (activeGroup !== 'all' && ic.group !== activeGroup) return false;
+      if (!q) return true;
+      return (
         ic.label.toLowerCase().includes(q) || ic.value.toLowerCase().includes(q)
-    );
-  }, [iconQuery]);
+      );
+    });
+  }, [iconQuery, activeGroup]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredIcons.length / ICONS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pagedIcons = useMemo(() => {
+    const start = (safePage - 1) * ICONS_PER_PAGE;
+    return filteredIcons.slice(start, start + ICONS_PER_PAGE);
+  }, [filteredIcons, safePage]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [iconQuery, activeGroup]);
 
   return (
     <div className="space-y-2">
@@ -339,7 +263,11 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
           onClick={() => setIsGalleryOpen((prev) => !prev)}
           className="text-[11px] font-bold text-[#8B5A2B] hover:text-[#5C3A1B] bg-[#FAF4E8] hover:bg-[#EFE2CC] border border-[#D5C5AE] px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1"
         >
-          <span>{isGalleryOpen ? '收合 2D 動圖庫' : '展開 100 款 2D 動圖'}</span>
+          <span>
+            {isGalleryOpen
+              ? '收合 2D 動圖庫'
+              : `展開 ${ICON_OPTIONS.length} 款 2D 動圖`}
+          </span>
           {isGalleryOpen ? (
             <ChevronUp className="w-3 h-3" />
           ) : (
@@ -373,13 +301,14 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
 
       {isGalleryOpen && (
         <div className="p-2.5 rounded-xl bg-[#FAF4E8] border border-[#D8C7AE] space-y-2 shadow-inner">
+          {/* 關鍵字搜尋列 */}
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-[#8B735B] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={iconQuery}
               onChange={(e) => setIconQuery(e.target.value)}
-              placeholder="搜尋 2D 動圖名稱（如：音樂、書、火箭、貓咪）..."
+              placeholder={`搜尋 ${ICON_OPTIONS.length} 款 2D 動圖（如：鋼琴、獅子、茶壺、摩天輪、招財貓）...`}
               className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-[#D5C5AE] bg-white text-xs focus:outline-none focus:border-[#8B5A2B]"
             />
             {iconQuery && (
@@ -394,8 +323,30 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
             )}
           </div>
 
-          <div className="max-h-52 overflow-y-auto grid grid-cols-5 sm:grid-cols-8 gap-1.5 pr-1">
-            {filteredIcons.map((ic) => {
+          {/* 12 主題分區快速篩選 */}
+          <div className="flex flex-wrap gap-1">
+            {HALL_ICON_GROUPS.map((g) => {
+              const active = activeGroup === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setActiveGroup(g.id)}
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer ${
+                    active
+                      ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                      : 'bg-white text-[#5C3A1B] border border-[#DFCEB4] hover:bg-[#EFE2CC]'
+                  }`}
+                >
+                  {g.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 2D 動圖網格（每頁 48 款，保持瀏覽流暢不卡頓） */}
+          <div className="max-h-60 overflow-y-auto grid grid-cols-5 sm:grid-cols-8 gap-1.5 pr-1">
+            {pagedIcons.map((ic) => {
               const isSelected = value === ic.value;
               return (
                 <button
@@ -422,10 +373,38 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
               );
             })}
           </div>
-          {filteredIcons.length === 0 && (
+
+          {filteredIcons.length === 0 ? (
             <p className="text-[11px] text-center text-[#8B735B] py-3">
               找不到符合「{iconQuery}」的館廳 2D 動圖
             </p>
+          ) : (
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#E5D9C5] text-[11px] text-[#5C3A1B]">
+              <span>
+                共 <strong className="font-mono">{filteredIcons.length}</strong> 款 · 第{' '}
+                <strong className="font-mono">{safePage}</strong> / {totalPages} 頁
+              </span>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="px-2 py-0.5 rounded-md bg-white border border-[#D5C5AE] hover:bg-[#EFE2CC] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed font-semibold"
+                  >
+                    上一頁
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="px-2 py-0.5 rounded-md bg-white border border-[#D5C5AE] hover:bg-[#EFE2CC] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed font-semibold"
+                  >
+                    下一頁
+                  </button>
+                </div>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -433,109 +412,7 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
   );
 };
 
-/** 100 款館藏分類圖示對應之 Unicode 小圖示 (Emoji)，供下拉選單等純文字選項顯示使用 */
-export const CATEGORY_ICON_EMOJI_MAP: Record<string, string> = {
-  BookOpen: '📖',
-  Landmark: '🏛️',
-  Compass: '🧭',
-  Feather: '🪶',
-  Music: '🎵',
-  Globe: '🌐',
-  Mic: '🎙️',
-  Headphones: '🎧',
-  Sparkles: '✨',
-  Heart: '❤️',
-  Star: '⭐',
-  Award: '🎖️',
-  Scroll: '📜',
-  GraduationCap: '🎓',
-  Palette: '🎨',
-  Film: '🎞️',
-  Coffee: '☕',
-  Sun: '☀️',
-  Moon: '🌙',
-  Trees: '🌲',
-  Book: '📕',
-  Bookmark: '🔖',
-  Crown: '👑',
-  Gem: '💎',
-  Flame: '🔥',
-  Cloud: '☁️',
-  Umbrella: '☂️',
-  Anchor: '⚓',
-  Ship: '🚢',
-  Plane: '✈️',
-  Train: '🚆',
-  Car: '🚗',
-  Bike: '🚲',
-  Camera: '📷',
-  Video: '📹',
-  Radio: '📻',
-  Tv: '📺',
-  Speaker: '🔊',
-  Bell: '🔔',
-  Gift: '🎁',
-  Key: '🔑',
-  Lock: '🔒',
-  Shield: '🛡️',
-  Trophy: '🏆',
-  Flag: '🚩',
-  Map: '🗺️',
-  Navigation: '🧭',
-  Mountain: '⛰️',
-  Flower2: '🌸',
-  Leaf: '🍃',
-  Library: '🏛️',
-  BookMarked: '📑',
-  NotebookPen: '📓',
-  FileText: '📄',
-  FileAudio: '🎵',
-  Disc: '💿',
-  Volume2: '🔊',
-  Podcast: '🎙️',
-  Theater: '🎭',
-  Clapperboard: '🎬',
-  Brush: '🖌️',
-  PenTool: '✒️',
-  Wand2: '🪄',
-  Lightbulb: '💡',
-  Brain: '🧠',
-  Atom: '⚛️',
-  Microscope: '🔬',
-  Telescope: '🔭',
-  Rocket: '🚀',
-  Orbit: '🪐',
-  Sunrise: '🌅',
-  Sunset: '🌇',
-  Rainbow: '🌈',
-  Snowflake: '❄️',
-  Wind: '💨',
-  Waves: '🌊',
-  Droplets: '💧',
-  Sprout: '🌱',
-  TreePine: '🌲',
-  Bird: '🐦',
-  Fish: '🐟',
-  Cat: '🐱',
-  Dog: '🐶',
-  Rabbit: '🐰',
-  Squirrel: '🐿️',
-  Turtle: '🐢',
-  Bug: '🐛',
-  Shell: '🐚',
-  Castle: '🏰',
-  Church: '⛪',
-  Building2: '🏢',
-  Home: '🏠',
-  Tent: '⛺',
-  Medal: '🏅',
-  Hourglass: '⏳',
-  Watch: '⌚',
-  Calendar: '📅',
-  Mail: '✉️',
-  Puzzle: '🧩',
-  Gamepad2: '🎮',
-};
+// 500 款館廳圖示對應之 Emoji 對照表（CATEGORY_ICON_EMOJI_MAP）已由 src/constants/hallIcons.ts 匯出
 
 export function getCategoryEmoji(iconName: string): string {
   return CATEGORY_ICON_EMOJI_MAP[iconName] || '📖';
