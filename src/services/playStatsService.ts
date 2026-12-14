@@ -62,6 +62,31 @@ export function getUserTotalPlayedSeconds(
   return total;
 }
 
+/** 計算所有訪客（含訪客登入與匿名分享訪客）合併後的累計播放秒數 */
+export function getGuestTotalPlayedSeconds(logs: PlayLogRecord[]): number {
+  let total = 0;
+  for (const log of logs) {
+    if (!log) continue;
+    const uid = (log.userId || '').trim().toLowerCase();
+    const uname = (log.username || '').trim().toLowerCase();
+    const isGuestRecord =
+      uid === 'guest' ||
+      uid.startsWith('guest_') ||
+      uid === 'unknown' ||
+      uname === 'guest' ||
+      uname === '訪客' ||
+      uname === 'unknown' ||
+      (!uid && !uname);
+    if (isGuestRecord) {
+      const sec = Number(log.playedSeconds);
+      if (Number.isFinite(sec) && sec > 0) {
+        total += sec;
+      }
+    }
+  }
+  return total;
+}
+
 function readLocalPlayLogs(): PlayLogRecord[] {
   try {
     const raw = localStorage.getItem(LOCAL_PLAY_LOGS_KEY);

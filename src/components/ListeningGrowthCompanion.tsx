@@ -5,9 +5,11 @@ import {
   ChevronUp,
   Clock,
   Lock,
+  RotateCcw,
   Search,
   Sparkles,
   Trophy,
+  Users,
   X,
 } from 'lucide-react';
 import { CurrentUser, GrowthStage } from '../types';
@@ -21,6 +23,7 @@ import {
 import {
   PLAY_LIVE_SECONDS_EVENT,
   PLAY_LOGS_CHANGED_EVENT,
+  getGuestTotalPlayedSeconds,
   getUserTotalPlayedSeconds,
   loadPlayLogs,
 } from '../services/playStatsService';
@@ -31,18 +34,26 @@ interface ListeningGrowthCompanionProps {
 }
 
 const MINIMIZED_PREF_KEY = 'soundbook_growth_companion_minimized_v1';
+const SELECTED_STAGE_PREF_PREFIX = 'soundbook_growth_selected_stage_v1_';
+
+function getSelectedStageStorageKey(user: CurrentUser | null): string | null {
+  if (!user) return null;
+  const isGuest = user.role === 'guest' || Boolean(user.isGuest);
+  return `${SELECTED_STAGE_PREF_PREFIX}${isGuest ? 'guest' : user.id}`;
+}
 
 /**
- * 帳號專屬左下角「聽讀成長 2D 動態精靈」懸浮元件
- * - 僅於使用帳號登入後顯示（訪客模式與未登入不顯示）
- * - 固定呈現於畫面左下角，依據帳號累計播放時數即時成長並切換對應階段之 2D 動態圖案
- * - 點擊可展開完整成長路線圖、目前累計時數與距離下一階段剩餘分鐘數（具備視窗高度自適應捲動，不裁切頂部）
+ * 左下角「聽讀成長 2D 動態夥伴」懸浮元件
+ * - 支援所有登入使用者（包含一般帳號、管理者帳號與訪客登入）
+ * - 訪客登入時，自動合併計算系統中所有訪客的累計播放時數
+ * - 支援於詳情圖鑑中自由切換已解鎖的 2D 動態圖案外觀，並保留真實等級與升級進度追蹤
  */
 export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> = ({
   currentUser,
 }) => {
-  const isAccountUser = Boolean(
-    currentUser && currentUser.role !== 'guest' && !currentUser.isGuest
+  const isLoggedIn = Boolean(currentUser);
+  const isGuestUser = Boolean(
+    currentUser && (currentUser.role === 'guest' || currentUser.isGuest)
   );
 
   const [stages, setStages] = useState<GrowthStage[]>(DEFAULT_GROWTH_STAGES);
@@ -51,6 +62,7 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
   const [isDetailsOpen, setIsDetailsOpen] = useState<boolean>(false);
   const [roadmapFilter, setRoadmapFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
   const [roadmapSearch, setRoadmapSearch] = useState<string>('');
+  const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
   const [isMinimized, setIsMinimized] = useState<boolean>(() => {
     try {
       return localStorage.getItem(MINIMIZED_PREF_KEY) === 'true';
@@ -69,39 +81,50 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
   const hasLoadedInitialRef = useRef<boolean>(false);
 
   const refreshData = useCallback(async () => {
-    if (!isAccountUser || !currentUser) return;
+    if (!isLoggedIn || !currentUser) return;
     try {
       const [loadedStages, logs] = await Promise.all([
         loadGrowthStages(),
         loadPlayLogs(),
       ]);
       setStages(loadedStages);
-      const userSeconds = getUserTotalPlayedSeconds(
-        logs,
-        currentUser.id,
-        currentUser.username
-      );
+      const userSeconds = isGuestUser
+        ? getGuestTotalPlayedSeconds(logs)
+        : getUserTotalPlayedSeconds(logs, currentUser.id, currentUser.username);
       setStoredSeconds(userSeconds);
     } catch {
       // ignore
     }
-  }, [isAccountUser, currentUser]);
+  }, [isLoggedIn, isGuestUser, currentUser]);
 
-  // 切換帳號或初次掛載時載入階段設定與累計時數
+  // 切換帳號或初次掛載時載入階段設定、累計時數與已選擇的圖鑑外觀
   useEffect(() => {
     hasLoadedInitialRef.current = false;
     prevLevelRef.current = null;
     setLiveSeconds(0);
     setLevelUpBanner(null);
-    if (!isAccountUser) return;
+
+    const key = getSelectedStageStorageKey(currentUser);
+    if (key) {
+      try {
+        const saved = localStorage.getItem(key);
+        setSelectedStageId(saved || null);
+      } catch {
+        setSelectedStageId(null);
+      }
+    } else {
+      setSelectedStageId(null);
+    }
+
+    if (!isLoggedIn) return;
     refreshData().then(() => {
       hasLoadedInitialRef.current = true;
     });
-  }, [isAccountUser, currentUser?.id, currentUser?.username, refreshData]);
+  }, [isLoggedIn, isGuestUser, currentUser, refreshData]);
 
   // 監聽播放紀錄異動、成長階段設定異動、與放映室即時播放秒數事件
   useEffect(() => {
-    if (!isAccountUser) return;
+    if (!isLoggedIn) return;
 
     const handleLogsChanged = () => {
       refreshData();
@@ -129,16 +152,50 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
       window.removeEventListener(GROWTH_STAGES_CHANGED_EVENT, handleStagesChanged);
       window.removeEventListener(PLAY_LIVE_SECONDS_EVENT, handleLiveSeconds);
     };
-  }, [isAccountUser, refreshData]);
+  }, [isLoggedIn, refreshData]);
 
   const progress = useMemo(
     () => resolveGrowthProgress(storedSeconds + liveSeconds, stages),
     [storedSeconds, liveSeconds, stages]
   );
 
+  // 解析目前要顯示的 2D 動態夥伴（若使用者已從已解鎖圖鑑自由切換，則顯示該已解鎖階段；否則顯示目前最高解鎖階段）
+  const { displayedStage, displayedLevel, isUsingCustomUnlocked } = useMemo(() => {
+    if (selectedStageId) {
+      const idx = progress.stages.findIndex((s) => s.id === selectedStageId);
+      if (idx >= 0 && idx <= progress.currentStageIndex) {
+        return {
+          displayedStage: progress.stages[idx],
+          displayedLevel: idx + 1,
+          isUsingCustomUnlocked: idx !== progress.currentStageIndex,
+        };
+      }
+    }
+    return {
+      displayedStage: progress.currentStage,
+      displayedLevel: progress.levelNumber,
+      isUsingCustomUnlocked: false,
+    };
+  }, [selectedStageId, progress]);
+
+  const handleSelectUnlockedStage = (stageId: string | null) => {
+    setSelectedStageId(stageId);
+    const key = getSelectedStageStorageKey(currentUser);
+    if (!key) return;
+    try {
+      if (stageId) {
+        localStorage.setItem(key, stageId);
+      } else {
+        localStorage.removeItem(key);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   // 偵測即時升級並顯示慶祝提示
   useEffect(() => {
-    if (!isAccountUser || !hasLoadedInitialRef.current) return;
+    if (!isLoggedIn || !hasLoadedInitialRef.current) return;
     const prev = prevLevelRef.current;
     if (prev !== null && progress.levelNumber > prev) {
       setLevelUpBanner({
@@ -153,7 +210,7 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
     }
     prevLevelRef.current = progress.levelNumber;
   }, [
-    isAccountUser,
+    isLoggedIn,
     progress.levelNumber,
     progress.currentStage.name,
     progress.currentStage.icon,
@@ -191,10 +248,9 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
     });
   };
 
-  if (!isAccountUser || !currentUser) return null;
+  if (!isLoggedIn || !currentUser) return null;
 
   const {
-    currentStage,
     nextStage,
     levelNumber,
     totalSeconds,
@@ -249,29 +305,31 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
       {/* 展開的詳細成長歷程與路線圖卡片（高度嚴格受視窗上限約束，確保頂部標頭永不被裁切） */}
       {isDetailsOpen && (
         <div
-          style={{ maxHeight: 'min(560px, calc(100vh - 132px))' }}
-          className="pointer-events-auto w-[320px] sm:w-[360px] max-w-[calc(100vw-1.75rem)] rounded-2xl bg-[#FFFDF9] border-2 border-[#C8A882] shadow-2xl flex flex-col overflow-hidden"
+          style={{ maxHeight: 'min(580px, calc(100vh - 132px))' }}
+          className="pointer-events-auto w-[325px] sm:w-[370px] max-w-[calc(100vw-1.75rem)] rounded-2xl bg-[#FFFDF9] border-2 border-[#C8A882] shadow-2xl flex flex-col overflow-hidden"
         >
           {/* 頂部深木質標頭（固定不捲動、絕不裁切） */}
           <div className="shrink-0 bg-gradient-to-r from-[#261A13] via-[#3B271B] to-[#4E3526] text-[#FAF5EC] px-4 py-3 flex items-center justify-between gap-2 border-b border-[#6C4B32]">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
                 className="w-11 h-11 rounded-xl p-1 flex items-center justify-center shrink-0 shadow-md ring-2 ring-[#E6C594]/50"
-                style={{ backgroundColor: currentStage.themeColor }}
+                style={{ backgroundColor: displayedStage.themeColor }}
               >
-                {getAnimatedGifIcon(currentStage.icon, 'w-full h-full')}
+                {getAnimatedGifIcon(displayedStage.icon, 'w-full h-full')}
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold font-mono bg-[#D4A373]/25 text-[#F6D38B] border border-[#D4A373]/40">
-                    Lv.{levelNumber} / {progress.stages.length}
+                    Lv.{displayedLevel} / {progress.stages.length}
                   </span>
                   <span className="text-[11px] text-[#D8C2A9] truncate">
-                    {currentUser.displayName} 的夥伴
+                    {isGuestUser
+                      ? '全體訪客共用夥伴'
+                      : `${currentUser.displayName} 的夥伴`}
                   </span>
                 </div>
                 <h4 className="text-sm sm:text-base font-bold font-serif-tc text-white truncate mt-0.5">
-                  {currentStage.name}
+                  {displayedStage.name}
                 </h4>
               </div>
             </div>
@@ -285,13 +343,36 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
             </button>
           </div>
 
-          {/* 內部自適應捲動主體（小螢幕與矮視窗也能完整滑動查看所有內容） */}
+          {/* 內部自適應捲動主體 */}
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             {/* 進度摘要區 */}
             <div className="p-3.5 space-y-2.5 bg-[#FAF4E8]/75 border-b border-[#E7DAC3]">
-              {currentStage.description && (
+              {isGuestUser && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold">
+                  <Users className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  <span>訪客模式：累計合併所有訪客的播放時數共同成長！</span>
+                </div>
+              )}
+
+              {isUsingCustomUnlocked && (
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">
+                  <span className="font-semibold truncate">
+                    ✨ 自選圖鑑中（實際最高 Lv.{levelNumber}）
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectUnlockedStage(null)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold shrink-0 cursor-pointer"
+                  >
+                    <RotateCcw className="w-2.5 h-2.5" />
+                    <span>切回最高階</span>
+                  </button>
+                </div>
+              )}
+
+              {displayedStage.description && (
                 <p className="text-xs text-[#5A4636] leading-relaxed bg-white/85 px-3 py-2 rounded-xl border border-[#E5D7C0]">
-                  {currentStage.description}
+                  {displayedStage.description}
                 </p>
               )}
 
@@ -299,7 +380,7 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
                 <div className="bg-white rounded-xl p-2.5 border border-[#E5D7C0]">
                   <div className="flex items-center gap-1 text-[10px] text-[#7D6652] font-semibold">
                     <Clock className="w-3 h-3 text-[#8B5A2B]" />
-                    <span>累計播放時數</span>
+                    <span>{isGuestUser ? '全體訪客時數' : '累計播放時數'}</span>
                     {isActivelyListening && (
                       <span
                         className="ml-auto inline-flex items-center gap-0.5 text-[9px] text-emerald-700 font-bold"
@@ -362,19 +443,24 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
                     className="h-full rounded-full transition-all duration-500"
                     style={{
                       width: `${Math.max(isMaxStage ? 100 : 3, progressPercent)}%`,
-                      backgroundColor: currentStage.themeColor,
+                      backgroundColor: displayedStage.themeColor,
                     }}
                   />
                 </div>
               </div>
             </div>
 
-            {/* 完整成長階段圖鑑（支援狀態篩選與快速搜尋 100 階） */}
+            {/* 完整成長階段圖鑑（已解鎖項目可點擊自由切換顯示） */}
             <div className="p-3.5 bg-[#FFFDF9] space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#3A271C]">
-                  成長階段圖鑑（共 {progress.stages.length} 階）
-                </span>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <span className="text-xs font-bold text-[#3A271C]">
+                    成長階段圖鑑（共 {progress.stages.length} 階）
+                  </span>
+                  <p className="text-[10px] text-[#8B735B]">
+                    點擊任一「已解鎖」圖鑑即可自由切換左下角顯示
+                  </p>
+                </div>
                 <div className="flex items-center gap-1">
                   {(
                     [
@@ -430,18 +516,44 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
                   </div>
                 ) : (
                   filteredRoadmapStages.map(({ st, idx, lv }) => {
-                    const isCurrent = idx === progress.currentStageIndex;
+                    const isHighestUnlocked = idx === progress.currentStageIndex;
                     const isUnlocked = idx <= progress.currentStageIndex;
+                    const isDisplayed = st.id === displayedStage.id;
+
                     return (
                       <div
                         key={st.id}
+                        onClick={() => {
+                          if (!isUnlocked) return;
+                          handleSelectUnlockedStage(
+                            isHighestUnlocked ? null : st.id
+                          );
+                        }}
+                        role={isUnlocked ? 'button' : undefined}
+                        tabIndex={isUnlocked ? 0 : undefined}
+                        onKeyDown={(e) => {
+                          if (!isUnlocked) return;
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleSelectUnlockedStage(
+                              isHighestUnlocked ? null : st.id
+                            );
+                          }
+                        }}
                         className={`flex items-center gap-2.5 p-2 rounded-xl border transition ${
-                          isCurrent
-                            ? 'bg-[#FFF7E6] border-[#D4A373] shadow-xs'
+                          isDisplayed
+                            ? 'bg-[#FFF5DF] border-[#C88D44] ring-1 ring-[#D4A373]/60 shadow-xs'
                             : isUnlocked
-                            ? 'bg-[#FAF6EE] border-[#E5D7C0]'
+                            ? 'bg-[#FAF6EE] border-[#E5D7C0] hover:border-[#B68449] hover:bg-[#FFF9EC] cursor-pointer'
                             : 'bg-[#F6F3EE]/70 border-[#EAE2D6] opacity-80'
                         }`}
+                        title={
+                          isUnlocked
+                            ? isDisplayed
+                              ? '目前左下角顯示中'
+                              : `點擊切換左下角為 Lv.${lv} ${st.name}`
+                            : `累計滿 ${st.minMinutes.toLocaleString()} 分鐘即可解鎖`
+                        }
                       >
                         <div
                           className={`w-10 h-10 rounded-xl p-1 flex items-center justify-center shrink-0 shadow-xs ${
@@ -459,21 +571,28 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
                             <span className="text-xs font-bold text-[#2C221E] truncate">
                               {st.name}
                             </span>
-                            {isCurrent && (
-                              <span className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-600 text-white shrink-0">
-                                目前
+                            {isHighestUnlocked && (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                                最高階
                               </span>
                             )}
                           </div>
                           <div className="text-[10px] text-[#7D6652] mt-0.5">
                             {st.minMinutes === 0
-                              ? '帳號登入初始階段（0 分鐘）'
+                              ? '登入初始階段（0 分鐘）'
                               : `累計播放滿 ${st.minMinutes.toLocaleString()} 分鐘解鎖`}
                           </div>
                         </div>
                         <div className="shrink-0">
-                          {isUnlocked ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          {isDisplayed ? (
+                            <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold shadow-xs">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>顯示中</span>
+                            </span>
+                          ) : isUnlocked ? (
+                            <span className="inline-flex items-center px-2 py-1 rounded-lg bg-white hover:bg-[#8B5A2B] hover:text-white text-[#6E4D2F] border border-[#D4B895] text-[10px] font-bold transition">
+                              切換
+                            </span>
                           ) : (
                             <Lock className="w-3.5 h-3.5 text-[#A59482]" />
                           )}
@@ -496,14 +615,14 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
             onClick={() => setIsDetailsOpen((prev) => !prev)}
             className="relative w-15 h-15 rounded-2xl p-1.5 shadow-xl border-2 border-[#E6C594] transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer flex items-center justify-center"
             style={{
-              backgroundColor: currentStage.themeColor,
-              boxShadow: `0 10px 24px -6px ${currentStage.themeColor}88, 0 0 0 2px rgba(255,253,249,0.85)`,
+              backgroundColor: displayedStage.themeColor,
+              boxShadow: `0 10px 24px -6px ${displayedStage.themeColor}88, 0 0 0 2px rgba(255,253,249,0.85)`,
             }}
-            title={`Lv.${levelNumber} ${currentStage.name}（已累計 ${roundedMinutes} 分鐘）— 點擊查看成長路線`}
+            title={`Lv.${displayedLevel} ${displayedStage.name}（已累計 ${roundedMinutes.toLocaleString()} 分鐘）— 點擊查看與切換已解鎖圖鑑`}
           >
-            {getAnimatedGifIcon(currentStage.icon, 'w-full h-full')}
+            {getAnimatedGifIcon(displayedStage.icon, 'w-full h-full')}
             <span className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold font-mono bg-[#261A13] text-[#F6D38B] border border-[#E6C594] shadow">
-              Lv.{levelNumber}
+              Lv.{displayedLevel}
             </span>
             {isActivelyListening && (
               <span className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white animate-pulse" />
@@ -529,22 +648,22 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
               setIsDetailsOpen((prev) => !prev);
             }
           }}
-          className="pointer-events-auto group flex items-center gap-3 pl-2 pr-3 py-2 rounded-2xl bg-[#FFFDF9]/95 backdrop-blur-md border-2 border-[#D4B48C] shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer max-w-[265px] sm:max-w-[290px]"
-          title="點擊檢視完整聽讀成長階段圖鑑"
+          className="pointer-events-auto group flex items-center gap-3 pl-2 pr-3 py-2 rounded-2xl bg-[#FFFDF9]/95 backdrop-blur-md border-2 border-[#D4B48C] shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer max-w-[270px] sm:max-w-[295px]"
+          title="點擊檢視完整聽讀成長圖鑑與切換已解鎖外觀"
         >
           {/* 2D 動態成長圖案核心徽章 */}
           <div className="relative shrink-0">
             <div
               className="w-13 h-13 sm:w-14 sm:h-14 rounded-xl p-1 flex items-center justify-center shadow-md ring-2 ring-[#F1D3A2]/70 transition-transform duration-300 group-hover:scale-105"
               style={{
-                backgroundColor: currentStage.themeColor,
-                boxShadow: `0 6px 16px -4px ${currentStage.themeColor}80`,
+                backgroundColor: displayedStage.themeColor,
+                boxShadow: `0 6px 16px -4px ${displayedStage.themeColor}80`,
               }}
             >
-              {getAnimatedGifIcon(currentStage.icon, 'w-full h-full')}
+              {getAnimatedGifIcon(displayedStage.icon, 'w-full h-full')}
             </div>
             <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold font-mono bg-[#261A13] text-[#F6D38B] border border-[#E6C594] shadow-sm leading-tight">
-              Lv.{levelNumber}
+              Lv.{displayedLevel}
             </span>
             {isActivelyListening && (
               <span
@@ -557,9 +676,16 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
           {/* 階段名稱與即時進度條 */}
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-xs sm:text-sm font-bold font-serif-tc text-[#2C221E] truncate">
-                {currentStage.name}
-              </span>
+              <div className="flex items-center gap-1 min-w-0">
+                <span className="text-xs sm:text-sm font-bold font-serif-tc text-[#2C221E] truncate">
+                  {displayedStage.name}
+                </span>
+                {isGuestUser && (
+                  <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                    訪客
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={toggleMinimized}
@@ -588,7 +714,7 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
                 className="h-full rounded-full transition-all duration-500"
                 style={{
                   width: `${Math.max(isMaxStage ? 100 : 4, progressPercent)}%`,
-                  backgroundColor: currentStage.themeColor,
+                  backgroundColor: displayedStage.themeColor,
                 }}
               />
             </div>

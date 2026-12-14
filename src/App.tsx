@@ -1063,8 +1063,8 @@ export function App() {
         onSaved={reloadAllData}
       />
 
-      {/* 帳號專屬左下角「聽讀成長 2D 動態精靈」（僅登入帳號顯示，訪客模式不顯示） */}
-      {!isGuest && <ListeningGrowthCompanion currentUser={currentUser} />}
+      {/* 左下角「聽讀成長 2D 動態精靈」（支援註冊帳號與訪客登入，訪客自動合計所有訪客時數） */}
+      <ListeningGrowthCompanion currentUser={currentUser} />
 
       {/* 全系統所有頁面通用「回到頂部」浮動按鈕 */}
       <ScrollToTopButton />

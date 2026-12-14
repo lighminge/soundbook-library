@@ -1,17 +1,20 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
   Edit2,
+  GripVertical,
   Loader2,
   Plus,
   RotateCcw,
   Save,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Trophy,
@@ -21,15 +24,23 @@ import {
 import { AppUser, GrowthStage, PlayLogRecord } from '../types';
 import { GROWTH_TIER_RANGES } from '../constants/defaultGrowthStages';
 import {
+  ConflictCascadePlan,
   DEFAULT_GROWTH_STAGES,
+  computeConflictCascade,
   deleteGrowthStage,
   formatListeningDurationZh,
   loadGrowthStages,
+  reorderStagesByDrag,
   resetDefaultGrowthStages,
   resolveGrowthProgress,
+  saveAllGrowthStages,
   saveGrowthStage,
 } from '../services/growthStageService';
-import { getUserTotalPlayedSeconds, loadPlayLogs } from '../services/playStatsService';
+import {
+  getGuestTotalPlayedSeconds,
+  getUserTotalPlayedSeconds,
+  loadPlayLogs,
+} from '../services/playStatsService';
 import {
   CategoryGifIconPicker,
   CategoryThemeColorPicker,
@@ -41,6 +52,8 @@ interface GrowthStagesSettingsPanelProps {
 }
 
 const MINUTE_PRESETS = [0, 10, 30, 60, 100, 300, 500, 1000, 3000, 10000];
+const BATCH_INTERVAL_PRESETS = [5, 10, 15, 20, 30, 60, 100, 120];
+const CONFLICT_STEP_PRESETS = [5, 10, 20, 30, 60, 100];
 
 export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps> = ({
   users,
@@ -67,6 +80,25 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
   const [themeColor, setThemeColor] = useState<string>('#B86B2B');
   const [description, setDescription] = useState<string>('');
 
+  // 1a. 批次修改累計播放時數 Modal 狀態
+  const [isBatchModalOpen, setIsBatchModalOpen] = useState<boolean>(false);
+  const [batchMode, setBatchMode] = useState<'fixed' | 'progressive'>('fixed');
+  const [batchStartMinutes, setBatchStartMinutes] = useState<string>('0');
+  const [batchInterval, setBatchInterval] = useState<string>('30');
+  const [batchTierBonus, setBatchTierBonus] = useState<string>('10');
+  const [batchFromLevel, setBatchFromLevel] = useState<string>('1');
+  const [batchToLevel, setBatchToLevel] = useState<string>('100');
+
+  // 1b. 時數衝突自動順延確認 Modal 狀態
+  const [pendingConflictCandidate, setPendingConflictCandidate] =
+    useState<GrowthStage | null>(null);
+  const [conflictShiftStep, setConflictShiftStep] = useState<string>('10');
+
+  // 1c. 成長進化路線總覽拖曳排序狀態
+  const [draggingStageId, setDraggingStageId] = useState<string | null>(null);
+  const [dragOverStageId, setDragOverStageId] = useState<string | null>(null);
+  const justDraggedRef = useRef<boolean>(false);
+
   // 刪除與重置確認狀態
   const [pendingDeleteStage, setPendingDeleteStage] = useState<GrowthStage | null>(null);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
@@ -81,6 +113,7 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
       ]);
       setStages(loadedStages);
       setPlayLogs(loadedLogs);
+      setBatchToLevel(String(loadedStages.length));
     } catch (err: any) {
       setErrorMsg(err?.message || '載入成長階段設定失敗');
     } finally {
@@ -135,6 +168,186 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
     return filteredIndexedStages.slice(start, start + pageSize);
   }, [filteredIndexedStages, safePage, pageSize]);
 
+  // ==========================================
+  // 1a. 批次修改累計播放時數預覽計算
+  // ==========================================
+  const batchPreview = useMemo(() => {
+    const total = stages.length;
+    if (total === 0) return { nextStages: [] as GrowthStage[], error: '目前沒有階段可修改' };
+    const startMin = Math.max(0, Math.round(Number(batchStartMinutes) || 0));
+    const interval = Math.max(1, Math.round(Number(batchInterval) || 1));
+    const tierBonus = Math.max(0, Math.round(Number(batchTierBonus) || 0));
+    const fromLv = Math.max(1, Math.min(total, Math.round(Number(batchFromLevel) || 1)));
+    const toLv = Math.max(fromLv, Math.min(total, Math.round(Number(batchToLevel) || total)));
+
+    const now = new Date().toISOString();
+    const nextStages = stages.map((s) => ({ ...s }));
+
+    // 計算區間起點分鐘：若從 Lv.1 開始使用 startMin，否則確保嚴格大於前一階
+    let runningMin =
+      fromLv === 1
+        ? startMin
+        : Math.max(startMin, (nextStages[fromLv - 2]?.minMinutes ?? 0) + interval);
+
+    for (let lv = fromLv; lv <= toLv; lv++) {
+      const idx = lv - 1;
+      if (lv > fromLv) {
+        const tierIndex = Math.floor((lv - fromLv) / 10);
+        const step =
+          batchMode === 'progressive' ? interval + tierIndex * tierBonus : interval;
+        runningMin = Math.min(1000000, runningMin + step);
+      }
+      nextStages[idx] = {
+        ...nextStages[idx],
+        minMinutes: Math.min(1000000, runningMin),
+        order: lv,
+        updatedAt: now,
+      };
+    }
+
+    // 若只套用到部分區間（例如 Lv.1~Lv.50），確保後續階段（Lv.51~）若出現重疊也自動順延
+    for (let idx = toLv; idx < nextStages.length; idx++) {
+      const prevMin = nextStages[idx - 1].minMinutes;
+      if (nextStages[idx].minMinutes <= prevMin) {
+        nextStages[idx] = {
+          ...nextStages[idx],
+          minMinutes: Math.min(1000000, prevMin + interval),
+          order: idx + 1,
+          updatedAt: now,
+        };
+      }
+    }
+
+    return { nextStages, fromLv, toLv, interval, startMin, error: '' };
+  }, [
+    stages,
+    batchMode,
+    batchStartMinutes,
+    batchInterval,
+    batchTierBonus,
+    batchFromLevel,
+    batchToLevel,
+  ]);
+
+  const handleApplyBatchMinutes = async () => {
+    if (batchPreview.error || batchPreview.nextStages.length === 0) return;
+    setSaving(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const saved = await saveAllGrowthStages(batchPreview.nextStages);
+      setStages(saved);
+      setIsBatchModalOpen(false);
+      setSuccessMsg(
+        `✅ 已批次更新 Lv.${batchPreview.fromLv} ～ Lv.${batchPreview.toLv} 的累計播放時數（${
+          batchMode === 'fixed'
+            ? `每階固定間隔 ${batchPreview.interval} 分鐘`
+            : `基礎間隔 ${batchPreview.interval} 分鐘，每 10 階遞增 +${batchTierBonus} 分鐘`
+        }），並即時同步至雲端與左下角 2D 動態夥伴！`
+      );
+    } catch (err: any) {
+      setErrorMsg(err?.message || '批次修改累計播放時數失敗');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ==========================================
+  // 1b. 衝突順延預覽計算
+  // ==========================================
+  const conflictPlan: ConflictCascadePlan | null = useMemo(() => {
+    if (!pendingConflictCandidate) return null;
+    const step = Math.max(1, Math.round(Number(conflictShiftStep) || 10));
+    return computeConflictCascade(stages, pendingConflictCandidate, step);
+  }, [stages, pendingConflictCandidate, conflictShiftStep]);
+
+  const handleConfirmConflictCascade = async () => {
+    if (!conflictPlan || !pendingConflictCandidate) return;
+    setSaving(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const next = await saveAllGrowthStages(conflictPlan.resultingStages);
+      setStages(next);
+      const savedName = pendingConflictCandidate.name;
+      const savedMin = pendingConflictCandidate.minMinutes;
+      const shiftedCount = conflictPlan.affected.length;
+      setPendingConflictCandidate(null);
+      setIsFormOpen(false);
+      setEditingStageId(null);
+      setSuccessMsg(
+        `✅ 已儲存階段「${savedName}」（${savedMin.toLocaleString()} 分鐘），並自動將受影響的 ${shiftedCount} 個階段順延加時且同步雲端！`
+      );
+    } catch (err: any) {
+      setErrorMsg(err?.message || '自動順延並儲存成長階段失敗');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ==========================================
+  // 1c. 拖曳排序處理
+  // ==========================================
+  const handleDragStart = (e: React.DragEvent, stageId: string) => {
+    setDraggingStageId(stageId);
+    setDragOverStageId(null);
+    e.dataTransfer.effectAllowed = 'move';
+    try {
+      e.dataTransfer.setData('text/plain', stageId);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (draggingStageId && draggingStageId !== targetId && dragOverStageId !== targetId) {
+      setDragOverStageId(targetId);
+    }
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    const fromId = draggingStageId || e.dataTransfer.getData('text/plain');
+    setDraggingStageId(null);
+    setDragOverStageId(null);
+    if (!fromId || fromId === targetId) return;
+
+    const result = reorderStagesByDrag(stages, fromId, targetId);
+    if (!result) return;
+
+    justDraggedRef.current = true;
+    window.setTimeout(() => {
+      justDraggedRef.current = false;
+    }, 250);
+
+    // 立即樂觀更新畫面並批次同步雲端
+    setStages(result.nextStages);
+    setSaving(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const persisted = await saveAllGrowthStages(result.nextStages);
+      setStages(persisted);
+      setSuccessMsg(
+        `✅ 已拖曳調整「${result.movedStage.name}」：Lv.${result.fromLevel} ➔ Lv.${result.toLevel}（時數自動更新為 ${result.newMinutes.toLocaleString()} 分鐘），並同步更新相關階段順序與雲端資料庫！`
+      );
+    } catch (err: any) {
+      setErrorMsg(err?.message || '拖曳排序同步雲端失敗');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDragEnd = () => {
+    setDraggingStageId(null);
+    setDragOverStageId(null);
+  };
+
+  // ==========================================
+  // 單一階段表單操作
+  // ==========================================
   const openAddForm = () => {
     const maxMin = stages.reduce((acc, s) => Math.max(acc, s.minMinutes), 0);
     const suggestedMin = maxMin === 0 ? 100 : maxMin + 100;
@@ -150,6 +363,7 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
   };
 
   const openEditForm = (stage: GrowthStage) => {
+    if (justDraggedRef.current) return;
     setEditingStageId(stage.id);
     setStageName(stage.name);
     setMinMinutes(String(stage.minMinutes));
@@ -183,35 +397,34 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
       return;
     }
 
-    const duplicateMin = stages.find(
-      (s) => s.minMinutes === parsedMinutes && s.id !== editingStageId
-    );
-    if (duplicateMin) {
-      setErrorMsg(
-        `已有階段「${duplicateMin.name}」使用 ${parsedMinutes.toLocaleString()} 分鐘作為門檻，請設定不同的分鐘數以便系統明確判斷升級階段。`
-      );
+    const existing = editingStageId
+      ? stages.find((s) => s.id === editingStageId)
+      : null;
+    const now = new Date().toISOString();
+    const targetStage: GrowthStage = {
+      id: existing
+        ? existing.id
+        : `stage_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: cleanName,
+      minMinutes: parsedMinutes,
+      icon: icon || 'Sprout',
+      themeColor: themeColor || '#2E7D32',
+      description: description.trim(),
+      order: existing ? existing.order : stages.length + 1,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+
+    // 偵測是否與其他階段的累計時數衝突：若衝突則跳出「自動順延提示確認視窗」
+    const initialPlan = computeConflictCascade(stages, targetStage);
+    if (initialPlan.hasConflict) {
+      setConflictShiftStep(String(initialPlan.suggestedStep));
+      setPendingConflictCandidate(targetStage);
       return;
     }
 
     setSaving(true);
     try {
-      const existing = editingStageId
-        ? stages.find((s) => s.id === editingStageId)
-        : null;
-      const now = new Date().toISOString();
-      const targetStage: GrowthStage = {
-        id: existing
-          ? existing.id
-          : `stage_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        name: cleanName,
-        minMinutes: parsedMinutes,
-        icon: icon || 'Sprout',
-        themeColor: themeColor || '#2E7D32',
-        description: description.trim(),
-        order: existing ? existing.order : stages.length + 1,
-        createdAt: existing?.createdAt || now,
-        updatedAt: now,
-      };
       const next = await saveGrowthStage(targetStage);
       setStages(next);
       setIsFormOpen(false);
@@ -259,6 +472,7 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
       setActiveTierId('all');
       setStageSearch('');
       setCurrentPage(1);
+      setBatchToLevel(String(next.length));
       setSuccessMsg('✅ 已恢復系統預設的 100 個聽讀成長階段，並批次同步至雲端！');
     } catch (err: any) {
       setErrorMsg(err?.message || '恢復預設成長階段失敗');
@@ -267,15 +481,32 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
     }
   };
 
-  // 計算各註冊帳號目前的成長進度
+  // 計算各註冊帳號＋全體訪客目前的成長進度
   const userProgressList = useMemo(() => {
-    return users
-      .map((u) => {
-        const totalSeconds = getUserTotalPlayedSeconds(playLogs, u.id, u.username);
-        const progress = resolveGrowthProgress(totalSeconds, stages);
-        return { user: u, progress };
-      })
-      .sort((a, b) => b.progress.totalSeconds - a.progress.totalSeconds);
+    const accountItems = users.map((u) => {
+      const totalSeconds = getUserTotalPlayedSeconds(playLogs, u.id, u.username);
+      const progress = resolveGrowthProgress(totalSeconds, stages);
+      return {
+        id: u.id,
+        displayName: u.displayName,
+        username: u.username,
+        isGuest: false,
+        progress,
+      };
+    });
+
+    const guestSeconds = getGuestTotalPlayedSeconds(playLogs);
+    const guestItem = {
+      id: '__all_guests__',
+      displayName: '全體訪客合計',
+      username: 'guest',
+      isGuest: true,
+      progress: resolveGrowthProgress(guestSeconds, stages),
+    };
+
+    return [...accountItems, guestItem].sort(
+      (a, b) => b.progress.totalSeconds - a.progress.totalSeconds
+    );
   }, [users, playLogs, stages]);
 
   const previewMinutes = Math.max(0, Math.round(Number(minMinutes) || 0));
@@ -285,7 +516,7 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
       {/* 主設定面板 */}
       <div className="bg-[#FFFDF9] border border-[#DEC8B0] rounded-2xl shadow-md overflow-hidden">
         {/* 標頭列 */}
-        <div className="px-6 py-4 bg-[#FAF4E8] border-b border-[#E5D9C5] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="px-6 py-4 bg-[#FAF4E8] border-b border-[#E5D9C5] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-emerald-700/15 flex items-center justify-center border border-emerald-700/30 shrink-0 p-1">
               {getAnimatedGifIcon('Sprout', 'w-full h-full')}
@@ -300,12 +531,27 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
                 </span>
               </div>
               <p className="text-xs text-[#6E5D4F] mt-0.5">
-                內建完整 100 階段聽讀成長路線，可自由編輯各階段的達標播放分鐘數與 500 款 2D 動態圖案（例如滿 100 分鐘進化至下一階段）
+                支援批次修改 100 階時數間隔、衝突自動順延加時，以及直接拖曳更改階段圖案與順序（註冊帳號與訪客模式皆適用）
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+            {/* 1a. 批次修改累計播放時數按鈕 */}
+            <button
+              type="button"
+              onClick={() => {
+                setBatchFromLevel('1');
+                setBatchToLevel(String(stages.length));
+                setIsBatchModalOpen(true);
+              }}
+              disabled={saving || stages.length === 0}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer disabled:opacity-50"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>批次修改累計播放時數</span>
+            </button>
+
             {!confirmReset ? (
               <button
                 type="button"
@@ -364,17 +610,18 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
             </div>
           )}
 
-          {/* 視覺化成長進化路線預覽列（搭配十大篇快速分區切換） */}
+          {/* 1c. 視覺化成長進化路線預覽列（支援拖曳排序＋自動調整階段與時數） */}
           <div className="rounded-2xl bg-gradient-to-br from-[#FAF3E6] to-[#F3E7D2] border border-[#E2D1B7] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#8B5A2B]" />
                 <span className="text-xs sm:text-sm font-bold text-[#3A271C]">
-                  成長進化路線總覽（目前顯示 {filteredIndexedStages.length} / {stages.length} 個階段，自動依分鐘數排序）
+                  成長進化路線總覽（目前顯示 {filteredIndexedStages.length} / {stages.length} 個階段）
                 </span>
               </div>
-              <span className="text-[11px] text-[#7D6652]">
-                點擊任一階段卡片即可快速編輯門檻與 2D 動圖
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/90 border border-[#DFCEB4] text-[11px] font-semibold text-[#6E4D2F]">
+                <GripVertical className="w-3.5 h-3.5 text-[#8B5A2B]" />
+                <span>直接拖曳卡片可調換階段順序並自動更新時數，點擊則開啟編輯</span>
               </span>
             </div>
 
@@ -409,38 +656,67 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
                 目前篩選條件下沒有符合的成長階段
               </div>
             ) : (
-              <div className="flex items-center gap-2 overflow-x-auto pb-2">
-                {filteredIndexedStages.map(({ stage, lv }, listIdx) => (
-                  <React.Fragment key={stage.id}>
-                    <button
-                      type="button"
-                      onClick={() => openEditForm(stage)}
-                      className="shrink-0 flex flex-col items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/90 hover:bg-white border border-[#E0CEB4] hover:border-[#8B5A2B] shadow-xs hover:shadow-md transition cursor-pointer min-w-[112px]"
-                      title={`點擊編輯 Lv.${lv} ${stage.name}`}
-                    >
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[#261A13] text-[#F6D38B]">
-                        Lv.{lv}
-                      </span>
+              <div className="flex items-center gap-2 overflow-x-auto pb-2 pt-1">
+                {filteredIndexedStages.map(({ stage, lv }, listIdx) => {
+                  const isDragging = draggingStageId === stage.id;
+                  const isDragOver = dragOverStageId === stage.id;
+                  return (
+                    <React.Fragment key={stage.id}>
                       <div
-                        className="w-12 h-12 rounded-xl p-1 flex items-center justify-center shadow-sm ring-1 ring-black/10"
-                        style={{ backgroundColor: stage.themeColor }}
+                        draggable={!saving}
+                        onDragStart={(e) => handleDragStart(e, stage.id)}
+                        onDragOver={(e) => handleDragOver(e, stage.id)}
+                        onDragLeave={() => {
+                          if (dragOverStageId === stage.id) setDragOverStageId(null);
+                        }}
+                        onDrop={(e) => handleDrop(e, stage.id)}
+                        onDragEnd={handleDragEnd}
+                        onClick={() => openEditForm(stage)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openEditForm(stage);
+                          }
+                        }}
+                        className={`relative shrink-0 flex flex-col items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/95 border transition-all min-w-[118px] select-none ${
+                          isDragging
+                            ? 'opacity-45 scale-95 border-[#8B5A2B] border-dashed cursor-grabbing'
+                            : isDragOver
+                            ? 'border-amber-600 ring-2 ring-amber-400 bg-amber-50 scale-105 shadow-lg cursor-grab'
+                            : 'border-[#E0CEB4] hover:border-[#8B5A2B] shadow-xs hover:shadow-md cursor-grab active:cursor-grabbing'
+                        }`}
+                        title={`拖曳可調整 Lv.${lv} ${stage.name} 的階段順序；點擊可編輯細項`}
                       >
-                        {getAnimatedGifIcon(stage.icon, 'w-full h-full')}
+                        <div className="w-full flex items-center justify-between gap-1">
+                          <GripVertical className="w-3.5 h-3.5 text-[#B89F84] shrink-0" />
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[#261A13] text-[#F6D38B]">
+                            Lv.{lv}
+                          </span>
+                          <span className="w-3.5" />
+                        </div>
+                        <div
+                          className="w-12 h-12 rounded-xl p-1 flex items-center justify-center shadow-sm ring-1 ring-black/10 pointer-events-none"
+                          style={{ backgroundColor: stage.themeColor }}
+                        >
+                          {getAnimatedGifIcon(stage.icon, 'w-full h-full')}
+                        </div>
+                        <span className="text-xs font-bold text-[#2C221E] text-center truncate max-w-[104px]">
+                          {stage.name}
+                        </span>
+                        <span className="text-[10px] font-mono font-semibold text-[#8B5A2B] bg-[#FAF1E2] px-2 py-0.5 rounded-md border border-[#E6D4B8]">
+                          {stage.minMinutes === 0
+                            ? '0 分鐘起'
+                            : `滿 ${stage.minMinutes.toLocaleString()} 分`}
+                        </span>
                       </div>
-                      <span className="text-xs font-bold text-[#2C221E] text-center truncate max-w-[100px]">
-                        {stage.name}
-                      </span>
-                      <span className="text-[10px] font-mono font-semibold text-[#8B5A2B] bg-[#FAF1E2] px-2 py-0.5 rounded-md border border-[#E6D4B8]">
-                        {stage.minMinutes === 0
-                          ? '0 分鐘起'
-                          : `滿 ${stage.minMinutes.toLocaleString()} 分`}
-                      </span>
-                    </button>
-                    {listIdx < filteredIndexedStages.length - 1 && (
-                      <ArrowRight className="w-4 h-4 text-[#B09270] shrink-0" />
-                    )}
-                  </React.Fragment>
-                ))}
+                      {listIdx < filteredIndexedStages.length - 1 && (
+                        <ArrowRight className="w-4 h-4 text-[#B09270] shrink-0" />
+                      )}
+                    </React.Fragment>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -505,6 +781,9 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
                         />
                         <span className="text-xs font-bold text-[#6E5D4F] shrink-0">分鐘</span>
                       </div>
+                      <p className="text-[10px] text-[#8B735B] mt-1">
+                        💡 若與其他階段時數重複，儲存前將跳出提示並自動協助順延受影響的階段時數
+                      </p>
                       <div className="flex flex-wrap gap-1 mt-1.5">
                         {MINUTE_PRESETS.map((preset) => (
                           <button
@@ -600,11 +879,11 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
                     </div>
 
                     <p className="text-[11px] text-[#D2BCA3] leading-relaxed">
-                      💡 提示：當登入帳號的累計播放時間達到{' '}
+                      💡 提示：當累計播放時間達到{' '}
                       <strong className="text-[#F6D38B]">
                         {previewMinutes.toLocaleString()} 分鐘
                       </strong>{' '}
-                      時，畫面左下角就會自動切換成這個 2D 動態圖案並跳出升級慶祝提示！
+                      時，畫面左下角就會自動解鎖這個 2D 動態圖案並跳出升級慶祝提示！
                     </p>
                   </div>
                 </div>
@@ -799,7 +1078,7 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
         </div>
       </div>
 
-      {/* 各帳號目前成長進度總覽 */}
+      {/* 各帳號與全體訪客目前成長進度總覽 */}
       <div className="bg-[#FFFDF9] border border-[#DEC8B0] rounded-2xl shadow-md overflow-hidden">
         <div className="px-6 py-4 bg-[#FAF4E8] border-b border-[#E5D9C5] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -809,27 +1088,31 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
             <div>
               <h3 className="text-sm sm:text-base font-bold font-serif-tc text-[#2C221E] flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-[#8B5A2B]" />
-                <span>各帳號目前成長階段一覽</span>
+                <span>各帳號與訪客目前成長階段一覽</span>
               </h3>
               <p className="text-xs text-[#6E5D4F]">
-                依據系統播放紀錄即時彙整每個帳號的累計聆聽時數與目前所處成長階段
+                依據系統播放紀錄即時彙整每個註冊帳號與「全體訪客合計」的累計聆聽時數及目前所處階段
               </p>
             </div>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-white border border-[#DFCEB4] text-xs font-bold text-[#6E5D4F]">
-            共 {userProgressList.length} 個帳號
+            共 {userProgressList.length} 筆
           </span>
         </div>
 
         <div className="p-5">
           {userProgressList.length === 0 ? (
-            <p className="text-center text-xs text-[#8B735B] py-6">尚無註冊帳號資料</p>
+            <p className="text-center text-xs text-[#8B735B] py-6">尚無帳號資料</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {userProgressList.map(({ user, progress }) => (
+              {userProgressList.map(({ id, displayName, username, isGuest, progress }) => (
                 <div
-                  key={user.id}
-                  className="flex items-center gap-3 p-3.5 rounded-xl bg-[#FAF7F0] border border-[#E5D8C3]"
+                  key={id}
+                  className={`flex items-center gap-3 p-3.5 rounded-xl border ${
+                    isGuest
+                      ? 'bg-amber-50/70 border-amber-300'
+                      : 'bg-[#FAF7F0] border-[#E5D8C3]'
+                  }`}
                 >
                   <div
                     className="w-12 h-12 rounded-xl p-1 flex items-center justify-center shrink-0 shadow-sm"
@@ -840,11 +1123,16 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-bold text-[#2C221E] truncate">
-                        {user.displayName}
+                        {displayName}
                       </span>
                       <span className="text-[10px] font-mono text-[#8B735B]">
-                        (@{user.username})
+                        (@{username})
                       </span>
+                      {isGuest && (
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-600 text-white shrink-0">
+                          全訪客合計
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       <span className="px-1.5 py-0.2 rounded text-[10px] font-bold font-mono bg-[#261A13] text-[#F6D38B]">
@@ -878,6 +1166,387 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
           )}
         </div>
       </div>
+
+      {/* ========================================================= */}
+      {/* 1a. 批次修改累計播放時數 Modal */}
+      {/* ========================================================= */}
+      {isBatchModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#FFFDF9] rounded-2xl border-2 border-[#C8A882] shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="shrink-0 px-5 py-4 bg-gradient-to-r from-[#261A13] via-[#3B271B] to-[#4E3526] text-[#FAF5EC] flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <SlidersHorizontal className="w-5 h-5 text-[#F6D38B]" />
+                <div>
+                  <h4 className="text-base font-bold font-serif-tc">
+                    批次修改累計播放時數（全部 {stages.length} 階）
+                  </h4>
+                  <p className="text-[11px] text-[#D8C2A9]">
+                    一次性重設每個成長階段的升級時數間隔，保留原有圖案與名稱並即時同步雲端
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsBatchModalOpen(false)}
+                className="p-1.5 rounded-lg text-[#D8C2A9] hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-4">
+              {/* 遞增模式選擇 */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setBatchMode('fixed')}
+                  className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                    batchMode === 'fixed'
+                      ? 'bg-[#FFF7E6] border-[#8B5A2B] ring-1 ring-[#8B5A2B]'
+                      : 'bg-white border-[#DFCEB4] hover:bg-[#FAF4E8]'
+                  }`}
+                >
+                  <div className="text-xs font-bold text-[#2C221E]">
+                    📏 固定間隔模式
+                  </div>
+                  <p className="text-[11px] text-[#6E5D4F] mt-0.5">
+                    每一階固定增加相同分鐘數（例如 0、30、60、90…）
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBatchMode('progressive')}
+                  className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                    batchMode === 'progressive'
+                      ? 'bg-[#FFF7E6] border-[#8B5A2B] ring-1 ring-[#8B5A2B]'
+                      : 'bg-white border-[#DFCEB4] hover:bg-[#FAF4E8]'
+                  }`}
+                >
+                  <div className="text-xs font-bold text-[#2C221E]">
+                    📈 階梯遞增模式（前期快、後期漸增）
+                  </div>
+                  <p className="text-[11px] text-[#6E5D4F] mt-0.5">
+                    每進階 10 個等級，自動為每階間隔額外增加指定分鐘數
+                  </p>
+                </button>
+              </div>
+
+              {/* 數值參數區 */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#FAF4E8] p-4 rounded-xl border border-[#E5D7C0]">
+                <div>
+                  <label className="block text-xs font-bold text-[#5C3A1B] mb-1">
+                    起始階段時數（分鐘）
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={500000}
+                    value={batchStartMinutes}
+                    onChange={(e) => setBatchStartMinutes(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#C8B598] bg-white text-sm font-mono focus:outline-none focus:border-[#8B5A2B]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#5C3A1B] mb-1">
+                    每階間隔時數（分鐘）
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100000}
+                    value={batchInterval}
+                    onChange={(e) => setBatchInterval(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#C8B598] bg-white text-sm font-mono focus:outline-none focus:border-[#8B5A2B]"
+                  />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {BATCH_INTERVAL_PRESETS.map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setBatchInterval(String(p))}
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border cursor-pointer ${
+                          Number(batchInterval) === p
+                            ? 'bg-[#8B5A2B] text-white border-[#8B5A2B]'
+                            : 'bg-white text-[#6E5D4F] border-[#D8C7AE] hover:bg-[#EFE2CC]'
+                        }`}
+                      >
+                        +{p}分
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {batchMode === 'progressive' && (
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-[#5C3A1B] mb-1">
+                      每經過 10 階，間隔額外增加（分鐘）
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={10000}
+                      value={batchTierBonus}
+                      onChange={(e) => setBatchTierBonus(e.target.value)}
+                      className="w-full sm:w-48 px-3 py-2 rounded-xl border border-[#C8B598] bg-white text-sm font-mono focus:outline-none focus:border-[#8B5A2B]"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-bold text-[#5C3A1B] mb-1">
+                    套用起始等級（Lv.）
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={stages.length}
+                    value={batchFromLevel}
+                    onChange={(e) => setBatchFromLevel(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#C8B598] bg-white text-sm font-mono focus:outline-none focus:border-[#8B5A2B]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#5C3A1B] mb-1">
+                    套用結束等級（Lv.）
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={stages.length}
+                    value={batchToLevel}
+                    onChange={(e) => setBatchToLevel(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#C8B598] bg-white text-sm font-mono focus:outline-none focus:border-[#8B5A2B]"
+                  />
+                </div>
+              </div>
+
+              {/* 即時套用結果預覽 */}
+              <div className="rounded-xl border border-[#E5D7C0] bg-white overflow-hidden">
+                <div className="px-3.5 py-2 bg-[#FAF4E8] border-b border-[#E5D7C0] flex items-center justify-between text-xs font-bold text-[#3A271C]">
+                  <span>套用結果預覽（Lv.{batchPreview.fromLv} ～ Lv.{batchPreview.toLv}）</span>
+                  <span className="font-mono text-[#8B5A2B]">
+                    最高第 {stages.length} 階：
+                    {batchPreview.nextStages[stages.length - 1]?.minMinutes.toLocaleString()} 分鐘
+                  </span>
+                </div>
+                <div className="max-h-52 overflow-y-auto divide-y divide-[#F1E8D8]">
+                  {batchPreview.nextStages.map((nextSt, idx) => {
+                    const oldSt = stages[idx];
+                    const changed = oldSt && oldSt.minMinutes !== nextSt.minMinutes;
+                    return (
+                      <div
+                        key={nextSt.id}
+                        className={`px-3.5 py-1.5 flex items-center justify-between text-xs ${
+                          changed ? 'bg-amber-50/40' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="px-1.5 py-0.5 rounded bg-[#261A13] text-[#F6D38B] font-mono text-[10px] font-bold">
+                            Lv.{idx + 1}
+                          </span>
+                          <span className="font-semibold text-[#2C221E] truncate">
+                            {nextSt.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 font-mono shrink-0">
+                          <span className="text-[#8B735B]">
+                            {oldSt?.minMinutes.toLocaleString()} 分
+                          </span>
+                          <ArrowRight className="w-3 h-3 text-[#B09270]" />
+                          <span
+                            className={`font-bold ${
+                              changed ? 'text-[#8B5A2B]' : 'text-[#6E5D4F]'
+                            }`}
+                          >
+                            {nextSt.minMinutes.toLocaleString()} 分
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="shrink-0 px-5 py-3.5 bg-[#FAF4E8] border-t border-[#E5D7C0] flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsBatchModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-white hover:bg-[#F5EBD8] border border-[#D4C2A8] text-xs font-semibold text-[#5C3A1B] cursor-pointer"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleApplyBatchMinutes}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#8B5A2B] hover:bg-[#70461F] text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer disabled:opacity-60"
+              >
+                {saving ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
+                <span>確認批次套用並同步雲端</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* 1b. 時數衝突自動順延確認 Modal */}
+      {/* ========================================================= */}
+      {pendingConflictCandidate && conflictPlan && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#FFFDF9] rounded-2xl border-2 border-amber-500 shadow-2xl max-w-xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+            <div className="shrink-0 px-5 py-4 bg-gradient-to-r from-amber-800 to-amber-700 text-white flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-amber-200 shrink-0" />
+                <div>
+                  <h4 className="text-base font-bold font-serif-tc">
+                    偵測到累計時數衝突 — 自動順延確認
+                  </h4>
+                  <p className="text-[11px] text-amber-100">
+                    您設定的 {pendingConflictCandidate.minMinutes.toLocaleString()} 分鐘與「
+                    {conflictPlan.conflictWith?.name}」重複，系統將自動為受影響階段順延加時
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingConflictCandidate(null)}
+                className="p-1.5 rounded-lg text-amber-100 hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-4">
+              {/* 目標階段摘要 */}
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-amber-50 border border-amber-200">
+                <div
+                  className="w-11 h-11 rounded-xl p-1 flex items-center justify-center shrink-0 shadow-xs"
+                  style={{ backgroundColor: pendingConflictCandidate.themeColor }}
+                >
+                  {getAnimatedGifIcon(pendingConflictCandidate.icon, 'w-full h-full')}
+                </div>
+                <div className="text-xs">
+                  <div className="font-bold text-[#2C221E]">
+                    本次儲存階段：{pendingConflictCandidate.name}
+                  </div>
+                  <div className="text-amber-900 font-semibold mt-0.5">
+                    設定門檻：滿{' '}
+                    <span className="font-mono font-bold">
+                      {pendingConflictCandidate.minMinutes.toLocaleString()} 分鐘
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 順延間距調整 */}
+              <div className="bg-[#FAF4E8] p-3.5 rounded-xl border border-[#E5D7C0] space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-[#5C3A1B]">
+                    衝突階段自動順延間距（分鐘）：
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      min={1}
+                      max={100000}
+                      value={conflictShiftStep}
+                      onChange={(e) => setConflictShiftStep(e.target.value)}
+                      className="w-24 px-2.5 py-1 rounded-lg border border-[#C8B598] bg-white text-xs font-mono font-bold focus:outline-none focus:border-[#8B5A2B]"
+                    />
+                    <span className="text-xs text-[#6E5D4F] font-semibold">分鐘</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {CONFLICT_STEP_PRESETS.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setConflictShiftStep(String(p))}
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border cursor-pointer ${
+                        Number(conflictShiftStep) === p
+                          ? 'bg-[#8B5A2B] text-white border-[#8B5A2B]'
+                          : 'bg-white text-[#6E5D4F] border-[#D8C7AE] hover:bg-[#EFE2CC]'
+                      }`}
+                    >
+                      +{p}分
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 受影響階段清冊 */}
+              <div className="rounded-xl border border-[#E5D7C0] bg-white overflow-hidden">
+                <div className="px-3.5 py-2 bg-[#FAF4E8] border-b border-[#E5D7C0] text-xs font-bold text-[#3A271C]">
+                  確認後將自動順延以下 {conflictPlan.affected.length} 個受影響階段：
+                </div>
+                <div className="max-h-56 overflow-y-auto divide-y divide-[#F1E8D8]">
+                  {conflictPlan.affected.map(({ stage, oldMinutes, newMinutes, delta }) => (
+                    <div
+                      key={stage.id}
+                      className="px-3.5 py-2 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div
+                          className="w-7 h-7 rounded-lg p-0.5 flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: stage.themeColor }}
+                        >
+                          {getAnimatedGifIcon(stage.icon, 'w-full h-full')}
+                        </div>
+                        <span className="font-bold text-[#2C221E] truncate">
+                          {stage.name}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 font-mono shrink-0">
+                        <span className="text-[#8B735B] line-through">
+                          {oldMinutes.toLocaleString()} 分
+                        </span>
+                        <ArrowRight className="w-3 h-3 text-amber-600" />
+                        <span className="font-bold text-emerald-700">
+                          {newMinutes.toLocaleString()} 分
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
+                          +{delta.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="shrink-0 px-5 py-3.5 bg-[#FAF4E8] border-t border-[#E5D7C0] flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingConflictCandidate(null)}
+                className="px-4 py-2 rounded-xl bg-white hover:bg-[#F5EBD8] border border-[#D4C2A8] text-xs font-semibold text-[#5C3A1B] cursor-pointer"
+              >
+                取消，返回修改
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleConfirmConflictCascade}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer disabled:opacity-60"
+              >
+                {saving ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4" />
+                )}
+                <span>確認自動順延並儲存</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 刪除確認 Modal */}
       {pendingDeleteStage && (

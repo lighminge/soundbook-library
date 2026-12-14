@@ -198,6 +198,173 @@ export async function saveGrowthStage(stage: GrowthStage): Promise<GrowthStage[]
 }
 
 /**
+ * 批次儲存多個或全部成長階段（使用 Firestore writeBatch 原子同步，適用於批次修改時數、衝突自動順延、拖曳排序）
+ */
+export async function saveAllGrowthStages(stages: GrowthStage[]): Promise<GrowthStage[]> {
+  const sanitized = sortGrowthStages(stages.map((s) => sanitizeStage(s)));
+  writeLocalGrowthStages(sanitized);
+
+  const db = getDbInstance();
+  if (db) {
+    try {
+      await batchSyncStagesToFirestore(db, sanitized);
+    } catch (e) {
+      console.warn('批次儲存成長階段至 Firestore 失敗，已保存在本機:', e);
+    }
+  }
+
+  notifyGrowthStagesChanged(sanitized);
+  return sanitized;
+}
+
+export interface ConflictShiftItem {
+  stage: GrowthStage;
+  oldMinutes: number;
+  newMinutes: number;
+  delta: number;
+}
+
+export interface ConflictCascadePlan {
+  hasConflict: boolean;
+  conflictWith: GrowthStage | null;
+  suggestedStep: number;
+  usedStep: number;
+  affected: ConflictShiftItem[];
+  resultingStages: GrowthStage[];
+}
+
+/**
+ * 偵測單一階段儲存時是否與其他階段的累計分鐘數衝突；
+ * 若衝突，自動將所有受影響的後續階段依 step 順延加時，確保 100% 無重複且嚴格遞增。
+ */
+export function computeConflictCascade(
+  currentStages: GrowthStage[],
+  candidateStage: GrowthStage,
+  customStep?: number
+): ConflictCascadePlan {
+  const others = sortGrowthStages(
+    currentStages.filter((s) => s.id !== candidateStage.id)
+  );
+  const conflictIdx = others.findIndex(
+    (s) => s.minMinutes === candidateStage.minMinutes
+  );
+
+  if (conflictIdx === -1) {
+    return {
+      hasConflict: false,
+      conflictWith: null,
+      suggestedStep: 10,
+      usedStep: 10,
+      affected: [],
+      resultingStages: sortGrowthStages([...others, candidateStage]),
+    };
+  }
+
+  const conflictWith = others[conflictIdx];
+  const gapAfter =
+    conflictIdx + 1 < others.length
+      ? others[conflictIdx + 1].minMinutes - conflictWith.minMinutes
+      : 0;
+  const gapBefore =
+    conflictIdx - 1 >= 0
+      ? conflictWith.minMinutes - others[conflictIdx - 1].minMinutes
+      : 0;
+  const suggestedStep = Math.max(
+    1,
+    gapAfter > 0 ? gapAfter : gapBefore > 0 ? gapBefore : 10
+  );
+  const usedStep = Math.max(
+    1,
+    Math.min(100000, Math.round(Number(customStep) || suggestedStep))
+  );
+
+  const now = new Date().toISOString();
+  const updatedOthers = [...others];
+  const affected: ConflictShiftItem[] = [];
+  let prevMin = candidateStage.minMinutes;
+
+  for (let i = conflictIdx; i < updatedOthers.length; i++) {
+    const st = updatedOthers[i];
+    if (st.minMinutes <= prevMin) {
+      const nextMin = Math.min(1000000, prevMin + usedStep);
+      const delta = nextMin - st.minMinutes;
+      const shifted: GrowthStage = {
+        ...st,
+        minMinutes: nextMin,
+        updatedAt: now,
+      };
+      updatedOthers[i] = shifted;
+      affected.push({
+        stage: shifted,
+        oldMinutes: st.minMinutes,
+        newMinutes: nextMin,
+        delta,
+      });
+      prevMin = nextMin;
+    } else {
+      break;
+    }
+  }
+
+  const resultingStages = sortGrowthStages([...updatedOthers, candidateStage]).map(
+    (s, idx) => ({ ...s, order: idx + 1 })
+  );
+
+  return {
+    hasConflict: true,
+    conflictWith,
+    suggestedStep,
+    usedStep,
+    affected,
+    resultingStages,
+  };
+}
+
+/**
+ * 拖曳更改成長階段順序：保留原有各階時數里程碑梯度，將拖曳的階段移至目標位置並自動更新各階等級與累計分鐘數
+ */
+export function reorderStagesByDrag(
+  currentStages: GrowthStage[],
+  fromStageId: string,
+  toStageId: string
+): {
+  nextStages: GrowthStage[];
+  movedStage: GrowthStage;
+  fromLevel: number;
+  toLevel: number;
+  newMinutes: number;
+} | null {
+  if (!fromStageId || !toStageId || fromStageId === toStageId) return null;
+  const sorted = sortGrowthStages(currentStages);
+  const fromIdx = sorted.findIndex((s) => s.id === fromStageId);
+  const toIdx = sorted.findIndex((s) => s.id === toStageId);
+  if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return null;
+
+  const timeSlots = sorted.map((s) => s.minMinutes);
+  const reordered = [...sorted];
+  const [moved] = reordered.splice(fromIdx, 1);
+  reordered.splice(toIdx, 0, moved);
+
+  const now = new Date().toISOString();
+  const nextStages = reordered.map((st, idx) => {
+    const targetMinutes = timeSlots[idx];
+    const targetOrder = idx + 1;
+    const changed = st.minMinutes !== targetMinutes || st.order !== targetOrder;
+    return changed
+      ? { ...st, minMinutes: targetMinutes, order: targetOrder, updatedAt: now }
+      : st;
+  });
+
+  return {
+    nextStages,
+    movedStage: nextStages[toIdx],
+    fromLevel: fromIdx + 1,
+    toLevel: toIdx + 1,
+    newMinutes: timeSlots[toIdx],
+  };
+}
+
+/**
  * 刪除指定成長階段（至少保留 1 個階段）
  */
 export async function deleteGrowthStage(stageId: string): Promise<GrowthStage[]> {
