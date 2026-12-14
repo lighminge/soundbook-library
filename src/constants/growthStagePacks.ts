@@ -127,7 +127,7 @@ export function inferStagePackId(stage: Pick<GrowthStage, 'id' | 'packId'>): str
 export function resolvePackGifIconRelativePath(iconName: string): string | null {
   const subdir = PACK_ICON_SUBDIR_MAP.get(iconName);
   if (!subdir) return null;
-  return `icons-gif/${subdir}/${iconName}.gif?v=2`;
+  return `icons-gif/${subdir}/${iconName}.gif?v=3`;
 }
 
 /** 彙整所有已註冊套組的專屬 2D 動圖清冊（供圖示選擇器檢索） */
