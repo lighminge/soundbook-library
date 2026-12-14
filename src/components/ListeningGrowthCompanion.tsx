@@ -13,10 +13,12 @@ import {
   X,
 } from 'lucide-react';
 import { CurrentUser, GrowthStage } from '../types';
+import { getGrowthStagePackById } from '../constants/growthStagePacks';
 import {
-  DEFAULT_GROWTH_STAGES,
   GROWTH_STAGES_CHANGED_EVENT,
   formatListeningDurationZh,
+  getLocalActiveGrowthPackId,
+  loadActiveGrowthPackId,
   loadGrowthStages,
   resolveGrowthProgress,
 } from '../services/growthStageService';
@@ -35,19 +37,22 @@ interface ListeningGrowthCompanionProps {
 }
 
 const MINIMIZED_PREF_KEY = 'soundbook_growth_companion_minimized_v1';
-const SELECTED_STAGE_PREF_PREFIX = 'soundbook_growth_selected_stage_v1_';
+const SELECTED_STAGE_PREF_PREFIX = 'soundbook_growth_selected_stage_v2_';
 
-function getSelectedStageStorageKey(user: CurrentUser | null): string | null {
+function getSelectedStageStorageKey(
+  user: CurrentUser | null,
+  packId: string
+): string | null {
   if (!user) return null;
   const isGuest = user.role === 'guest' || Boolean(user.isGuest);
-  return `${SELECTED_STAGE_PREF_PREFIX}${isGuest ? 'guest' : user.id}`;
+  return `${SELECTED_STAGE_PREF_PREFIX}${isGuest ? 'guest' : user.id}_${packId}`;
 }
 
 /**
  * 左下角「聽讀成長 2D 動態夥伴」懸浮元件
- * - 支援所有登入使用者（包含一般帳號、管理者帳號與訪客登入）
- * - 訪客登入時，自動合併計算系統中所有訪客的累計播放時數
- * - 支援於詳情圖鑑中自由切換已解鎖的 2D 動態圖案外觀，並保留真實等級與升級進度追蹤
+ * - 支援多組 2D 成長動圖套組（第 1 套 100 階、第 2 套關都 151 寶可夢及未來第 3、4 套）
+ * - 支援所有登入使用者（一般帳號、管理者與訪客模式；訪客自動合併累計全體訪客播放時數）
+ * - 支援於詳情圖鑑中自由切換已解鎖外觀、播放語音檔時彈出 2 秒漫畫對話框
  */
 export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> = ({
   currentUser,
@@ -57,7 +62,12 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
     currentUser && (currentUser.role === 'guest' || currentUser.isGuest)
   );
 
-  const [stages, setStages] = useState<GrowthStage[]>(DEFAULT_GROWTH_STAGES);
+  const [activePackId, setActivePackId] = useState<string>(() =>
+    getLocalActiveGrowthPackId()
+  );
+  const [stages, setStages] = useState<GrowthStage[]>(
+    () => getGrowthStagePackById(getLocalActiveGrowthPackId()).stages
+  );
   const [storedSeconds, setStoredSeconds] = useState<number>(0);
   const [liveSeconds, setLiveSeconds] = useState<number>(0);
   const [isDetailsOpen, setIsDetailsOpen] = useState<boolean>(false);
@@ -83,17 +93,37 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
   } | null>(null);
 
   const prevLevelRef = useRef<number | null>(null);
+  const prevPackRef = useRef<string>(activePackId);
   const hasLoadedInitialRef = useRef<boolean>(false);
   const speechTimerRef = useRef<number | null>(null);
+
+  const loadSelectedStageForPack = useCallback(
+    (packId: string) => {
+      const key = getSelectedStageStorageKey(currentUser, packId);
+      if (!key) {
+        setSelectedStageId(null);
+        return;
+      }
+      try {
+        setSelectedStageId(localStorage.getItem(key) || null);
+      } catch {
+        setSelectedStageId(null);
+      }
+    },
+    [currentUser]
+  );
 
   const refreshData = useCallback(async () => {
     if (!isLoggedIn || !currentUser) return;
     try {
+      const packId = await loadActiveGrowthPackId();
       const [loadedStages, logs] = await Promise.all([
-        loadGrowthStages(),
+        loadGrowthStages(packId),
         loadPlayLogs(),
       ]);
+      setActivePackId(packId);
       setStages(loadedStages);
+      loadSelectedStageForPack(packId);
       const userSeconds = isGuestUser
         ? getGuestTotalPlayedSeconds(logs)
         : getUserTotalPlayedSeconds(logs, currentUser.id, currentUser.username);
@@ -101,34 +131,25 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
     } catch {
       // ignore
     }
-  }, [isLoggedIn, isGuestUser, currentUser]);
+  }, [isLoggedIn, isGuestUser, currentUser, loadSelectedStageForPack]);
 
-  // 切換帳號或初次掛載時載入階段設定、累計時數與已選擇的圖鑑外觀
+  // 切換帳號或初次掛載時載入目前啟用套組、階段設定與累計時數
   useEffect(() => {
     hasLoadedInitialRef.current = false;
     prevLevelRef.current = null;
     setLiveSeconds(0);
     setLevelUpBanner(null);
 
-    const key = getSelectedStageStorageKey(currentUser);
-    if (key) {
-      try {
-        const saved = localStorage.getItem(key);
-        setSelectedStageId(saved || null);
-      } catch {
-        setSelectedStageId(null);
-      }
-    } else {
+    if (!isLoggedIn) {
       setSelectedStageId(null);
+      return;
     }
-
-    if (!isLoggedIn) return;
     refreshData().then(() => {
       hasLoadedInitialRef.current = true;
     });
   }, [isLoggedIn, isGuestUser, currentUser, refreshData]);
 
-  // 監聽播放紀錄異動、成長階段設定異動、與放映室即時播放秒數事件
+  // 監聽播放紀錄異動、成長階段／套組設定異動、即時秒數與播放開始漫畫對話框事件
   useEffect(() => {
     if (!isLoggedIn) return;
 
@@ -136,11 +157,14 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
       refreshData();
     };
     const handleStagesChanged = (e: Event) => {
-      const custom = e as CustomEvent<{ stages?: GrowthStage[] }>;
+      const custom = e as CustomEvent<{ packId?: string; stages?: GrowthStage[] }>;
+      const nextPackId = custom?.detail?.packId || getLocalActiveGrowthPackId();
+      setActivePackId(nextPackId);
+      loadSelectedStageForPack(nextPackId);
       if (custom?.detail?.stages && custom.detail.stages.length > 0) {
         setStages(custom.detail.stages);
       } else {
-        loadGrowthStages().then(setStages).catch(() => {});
+        loadGrowthStages(nextPackId).then(setStages).catch(() => {});
       }
     };
     const handleLiveSeconds = (e: Event) => {
@@ -177,14 +201,19 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
         speechTimerRef.current = null;
       }
     };
-  }, [isLoggedIn, refreshData]);
+  }, [isLoggedIn, refreshData, loadSelectedStageForPack]);
+
+  const activePack = useMemo(
+    () => getGrowthStagePackById(activePackId),
+    [activePackId]
+  );
 
   const progress = useMemo(
     () => resolveGrowthProgress(storedSeconds + liveSeconds, stages),
     [storedSeconds, liveSeconds, stages]
   );
 
-  // 解析目前要顯示的 2D 動態夥伴（若使用者已從已解鎖圖鑑自由切換，則顯示該已解鎖階段；否則顯示目前最高解鎖階段）
+  // 解析目前要顯示的 2D 動態夥伴
   const { displayedStage, displayedLevel, isUsingCustomUnlocked } = useMemo(() => {
     if (selectedStageId) {
       const idx = progress.stages.findIndex((s) => s.id === selectedStageId);
@@ -205,7 +234,7 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
 
   const handleSelectUnlockedStage = (stageId: string | null) => {
     setSelectedStageId(stageId);
-    const key = getSelectedStageStorageKey(currentUser);
+    const key = getSelectedStageStorageKey(currentUser, activePackId);
     if (!key) return;
     try {
       if (stageId) {
@@ -218,9 +247,14 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
     }
   };
 
-  // 偵測即時升級並顯示慶祝提示
+  // 偵測同套組內即時升級並顯示慶祝提示（切換套組時重置基準，不誤報升級）
   useEffect(() => {
     if (!isLoggedIn || !hasLoadedInitialRef.current) return;
+    if (prevPackRef.current !== activePackId) {
+      prevPackRef.current = activePackId;
+      prevLevelRef.current = progress.levelNumber;
+      return;
+    }
     const prev = prevLevelRef.current;
     if (prev !== null && progress.levelNumber > prev) {
       setLevelUpBanner({
@@ -236,6 +270,7 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
     prevLevelRef.current = progress.levelNumber;
   }, [
     isLoggedIn,
+    activePackId,
     progress.levelNumber,
     progress.currentStage.name,
     progress.currentStage.icon,
@@ -252,8 +287,10 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
         if (!q) return true;
         return (
           st.name.toLowerCase().includes(q) ||
+          (st.description || '').toLowerCase().includes(q) ||
           `lv.${lv}`.includes(q) ||
           `lv${lv}`.includes(q) ||
+          `#${String(lv).padStart(3, '0')}`.includes(q) ||
           String(lv) === q ||
           String(st.minMinutes).includes(q)
         );
@@ -312,7 +349,6 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
               《{speechBubble.title}》
             </p>
           </div>
-          {/* 漫畫對話框指向夥伴頭頂的尖角尾巴 */}
           <svg
             width="24"
             height="14"
@@ -327,7 +363,6 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
               strokeWidth="2.5"
               strokeLinejoin="round"
             />
-            {/* 遮蓋與上方外框交界線，讓漫畫尾巴與對話框融為一體 */}
             <line x1="3" y1="0" x2="20" y2="0" stroke="#FFFDF8" strokeWidth="3.5" />
           </svg>
         </div>
@@ -365,7 +400,7 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
         </div>
       )}
 
-      {/* 展開的詳細成長歷程與路線圖卡片（高度嚴格受視窗上限約束，確保頂部標頭永不被裁切） */}
+      {/* 展開的詳細成長歷程與路線圖卡片 */}
       {isDetailsOpen && (
         <div
           style={{ maxHeight: 'min(580px, calc(100vh - 132px))' }}
@@ -385,10 +420,8 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
                   <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold font-mono bg-[#D4A373]/25 text-[#F6D38B] border border-[#D4A373]/40">
                     Lv.{displayedLevel} / {progress.stages.length}
                   </span>
-                  <span className="text-[11px] text-[#D8C2A9] truncate">
-                    {isGuestUser
-                      ? '全體訪客共用夥伴'
-                      : `${currentUser.displayName} 的夥伴`}
+                  <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-white/10 text-[#F1D3A2] truncate max-w-[130px]">
+                    {activePack.shortName}
                   </span>
                 </div>
                 <h4 className="text-sm sm:text-base font-bold font-serif-tc text-white truncate mt-0.5">
@@ -557,7 +590,7 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
                   type="text"
                   value={roadmapSearch}
                   onChange={(e) => setRoadmapSearch(e.target.value)}
-                  placeholder="搜尋階段名稱、等級 (如 Lv.50) 或分鐘數..."
+                  placeholder="搜尋名稱、#025、Lv.50 或分鐘數..."
                   className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-[#DECBB0] bg-[#FAF7F2] text-xs focus:outline-none focus:border-[#8B5A2B] focus:bg-white"
                 />
                 {roadmapSearch && (

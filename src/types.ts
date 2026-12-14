@@ -122,14 +122,21 @@ export interface PlayLogRecord {
 }
 
 export interface GrowthStage {
-  id: string; // e.g. "stage_1" or "stage_1730592000000"
-  name: string; // 階段名稱（例如：初綻嫩芽、靈動幼兔、書閣小貓）
+  id: string; // e.g. "stage_1" or "kanto_001"
+  packId?: string; // 所屬動圖套組 ID（例如 "pack_1_classic_100"、"pack_2_kanto_151"；省略時預設第 1 套）
+  name: string; // 階段名稱（例如：初綻嫩芽、#001 妙蛙種子）
   minMinutes: number; // 達標所需累計播放分鐘數（例如：0、30、100、300）
-  icon: string; // 2D GIF 動圖代號（對應 500 款動圖，如 Sprout、Rabbit、Cat、Owl）
+  icon: string; // 2D GIF 動圖代號（對應 500 款動圖或關都 151 寶可夢動圖如 kanto_025）
   themeColor: string; // 階段代表色系（如 #2E5A44）
   description: string; // 階段稱號或鼓勵語
   order: number; // 備用排序序號
   createdAt: string; // ISO 8601
+  updatedAt: string; // ISO 8601
+}
+
+export interface GrowthStagePackConfig {
+  id: string; // 固定為 "active"
+  activePackId: string; // 目前全系統啟用之成長套組 ID
   updatedAt: string; // ISO 8601
 }
 

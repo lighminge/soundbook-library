@@ -39,7 +39,9 @@ import {
   CATEGORY_ICON_EMOJI_MAP,
   HALL_ICON_GROUPS,
   HALL_ICON_CATALOG,
+  HallIconEntry,
 } from '../constants/hallIcons';
+import { resolvePackGifIconRelativePath } from '../constants/growthStagePacks';
 import {
   THEME_COLOR_OPTIONS,
   THEME_COLOR_GROUPS,
@@ -89,8 +91,12 @@ const ANIMATED_GIF_ICON_SET = new Set<string>([
   ...EXTRA_NAV_GIF_ICONS,
 ]);
 
-/** 取得 2D 動態 GIF 圖示路徑（相容根目錄與相對子路徑部署，帶版本參數確保即時更新快取） */
+/** 取得 2D 動態 GIF 圖示路徑（支援全站 500 款通用動圖與多組套組專屬 2D 動圖，相容根目錄與子路徑部署） */
 export function getAnimatedGifIconSrc(iconName: string): string {
+  const packRelPath = resolvePackGifIconRelativePath(iconName);
+  if (packRelPath) {
+    return `${import.meta.env.BASE_URL}${packRelPath}`;
+  }
   const safeName = ANIMATED_GIF_ICON_SET.has(iconName) ? iconName : 'BookOpen';
   return `${import.meta.env.BASE_URL}icons-gif/${safeName}.gif?v=2`;
 }
@@ -121,33 +127,58 @@ interface CategoryGifIconPickerProps {
   themeColor?: string;
   label?: string;
   compact?: boolean;
+  /** 額外整合的套組專屬 2D 動圖（例如關都 151 寶可夢或未來第 3、4 套動圖） */
+  extraIcons?: readonly HallIconEntry[];
+  extraGroup?: { id: string; label: string };
 }
 
 const ICONS_PER_PAGE = 48;
 
-/** 館廳圖示 2D GIF 視覺化選擇器（支援即時預覽、下拉快選、12 主題分區篩選、搜尋與分頁瀏覽 500 款 2D 動圖） */
+/** 館廳圖示 2D GIF 視覺化選擇器（支援即時預覽、下拉快選、主題分區篩選、搜尋與分頁瀏覽 500+ 款 2D 動圖） */
 export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
   value,
   onChange,
   themeColor = '#8B5A2B',
   label,
   compact = false,
+  extraIcons,
+  extraGroup,
 }) => {
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [iconQuery, setIconQuery] = useState('');
-  const [activeGroup, setActiveGroup] = useState<string>('all');
+  const [activeGroup, setActiveGroup] = useState<string>(extraGroup?.id || 'all');
   const [page, setPage] = useState<number>(1);
+
+  useEffect(() => {
+    setActiveGroup(extraGroup?.id || 'all');
+  }, [extraGroup?.id]);
+
+  const allIcons = useMemo(() => {
+    if (!extraIcons || extraIcons.length === 0) return ICON_OPTIONS;
+    return [...extraIcons, ...ICON_OPTIONS];
+  }, [extraIcons]);
+
+  const groups = useMemo(() => {
+    if (!extraGroup || !extraIcons || extraIcons.length === 0) {
+      return HALL_ICON_GROUPS;
+    }
+    return [
+      extraGroup,
+      { id: 'all', label: `全部 ${allIcons.length} 款` },
+      ...HALL_ICON_GROUPS.filter((g) => g.id !== 'all'),
+    ];
+  }, [extraGroup, extraIcons, allIcons.length]);
 
   const filteredIcons = useMemo(() => {
     const q = iconQuery.trim().toLowerCase();
-    return ICON_OPTIONS.filter((ic) => {
+    return allIcons.filter((ic) => {
       if (activeGroup !== 'all' && ic.group !== activeGroup) return false;
       if (!q) return true;
       return (
         ic.label.toLowerCase().includes(q) || ic.value.toLowerCase().includes(q)
       );
     });
-  }, [iconQuery, activeGroup]);
+  }, [allIcons, iconQuery, activeGroup]);
 
   const totalPages = Math.max(1, Math.ceil(filteredIcons.length / ICONS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -168,7 +199,7 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
             compact ? 'text-[11px]' : 'text-xs'
           }`}
         >
-          {label || `館廳圖示（共 ${ICON_OPTIONS.length} 種 2D GIF 動圖）`}
+          {label || `館廳圖示（共 ${allIcons.length} 種 2D GIF 動圖）`}
         </label>
         <button
           type="button"
@@ -178,7 +209,7 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
           <span>
             {isGalleryOpen
               ? '收合 2D 動圖庫'
-              : `展開 ${ICON_OPTIONS.length} 款 2D 動圖`}
+              : `展開 ${allIcons.length} 款 2D 動圖`}
           </span>
           {isGalleryOpen ? (
             <ChevronUp className="w-3 h-3" />
@@ -203,7 +234,7 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
             compact ? 'py-1.5 rounded-lg' : 'py-2 rounded-xl'
           } border border-[#C8B598] bg-white text-xs font-medium focus:outline-none focus:border-[#8B5A2B]`}
         >
-          {ICON_OPTIONS.map((ic) => (
+          {allIcons.map((ic) => (
             <option key={ic.value} value={ic.value}>
               {ic.label}
             </option>
@@ -220,7 +251,7 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
               type="text"
               value={iconQuery}
               onChange={(e) => setIconQuery(e.target.value)}
-              placeholder={`搜尋 ${ICON_OPTIONS.length} 款 2D 動圖（如：鋼琴、獅子、茶壺、摩天輪、招財貓）...`}
+              placeholder={`搜尋 ${allIcons.length} 款 2D 動圖（如：皮卡丘、夢幻、鋼琴、獅子、招財貓）...`}
               className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-[#D5C5AE] bg-white text-xs focus:outline-none focus:border-[#8B5A2B]"
             />
             {iconQuery && (
@@ -235,9 +266,9 @@ export const CategoryGifIconPicker: React.FC<CategoryGifIconPickerProps> = ({
             )}
           </div>
 
-          {/* 12 主題分區快速篩選 */}
+          {/* 主題分區快速篩選 */}
           <div className="flex flex-wrap gap-1">
-            {HALL_ICON_GROUPS.map((g) => {
+            {groups.map((g) => {
               const active = activeGroup === g.id;
               return (
                 <button

@@ -79,7 +79,15 @@ rules_version = '2';
 //   - themeColor: string (required, 1..30 chars) - Hex or CSS theme color (e.g., "#2E7D32")
 //   - description: string (required, 0..300 chars) - Stage title or encouragement message
 //   - order: number (required, 0..10000) - Secondary display sort order
+//   - packId: string (optional, 1..60 chars) - Growth stage pack identifier (e.g., "default")
 //   - createdAt: string (required, immutable, ISO 8601 format, <= 64 chars) - Creation timestamp string
+//   - updatedAt: string (required, ISO 8601 format, <= 64 chars) - Last update timestamp string
+//
+// Collection: growthPackConfig
+// Document ID: {configId} (matches field `id`, e.g., "active")
+// Fields:
+//   - id: string (required, immutable, 1..60 chars, must equal configId) - Unique pack config identifier
+//   - activePackId: string (required, 1..60 chars) - Currently active growth stage pack identifier
 //   - updatedAt: string (required, ISO 8601 format, <= 64 chars) - Last update timestamp string
 //
 // Collection: audioChunks
@@ -398,7 +406,7 @@ service cloud.firestore {
 
     // Validate GrowthStage (customizable listening growth stage) document schema and field bounds
     function isValidGrowthStage(data, stageId) {
-      let fields = [
+      let requiredFields = [
         'id',
         'name',
         'minMinutes',
@@ -409,9 +417,21 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
+      let allowedFields = [
+        'id',
+        'name',
+        'minMinutes',
+        'icon',
+        'themeColor',
+        'description',
+        'order',
+        'packId',
+        'createdAt',
+        'updatedAt'
+      ];
 
-      return hasRequiredFields(fields) &&
-        hasOnlyAllowedFields(fields) &&
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(allowedFields) &&
         data.id is string && data.id == stageId &&
         validStringLength('id', 1, 120) &&
         validStringLength('name', 1, 60) &&
@@ -420,7 +440,24 @@ service cloud.firestore {
         validStringLength('themeColor', 1, 30) &&
         validStringLength('description', 0, 300) &&
         data.order is number && data.order >= 0 && data.order <= 10000 &&
+        isValidOptionalString('packId', 1, 60) &&
         isValidDateString(data.createdAt) &&
+        isValidDateString(data.updatedAt);
+    }
+
+    // Validate GrowthPackConfig (active growth stage pack selection) document schema and field bounds
+    function isValidGrowthPackConfig(data, configId) {
+      let fields = [
+        'id',
+        'activePackId',
+        'updatedAt'
+      ];
+
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.id is string && data.id == configId &&
+        validStringLength('id', 1, 60) &&
+        validStringLength('activePackId', 1, 60) &&
         isValidDateString(data.updatedAt);
     }
 
@@ -640,6 +677,15 @@ service cloud.firestore {
       allow create: if isValidGrowthStage(request.resource.data, stageId);
       allow update: if isValidGrowthStage(request.resource.data, stageId) &&
                        areImmutableFieldsUnchanged(['id', 'createdAt']);
+      allow delete: if true;
+    }
+
+    // Growth Stage Pack Configuration (growthPackConfig/{configId}) - persists active pack selection across devices
+    match /growthPackConfig/{configId} {
+      allow read: if true;
+      allow create: if isValidGrowthPackConfig(request.resource.data, configId);
+      allow update: if isValidGrowthPackConfig(request.resource.data, configId) &&
+                       areImmutableFieldsUnchanged(['id']);
       allow delete: if true;
     }
 
