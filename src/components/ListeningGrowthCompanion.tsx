@@ -5,6 +5,7 @@ import {
   ChevronUp,
   Clock,
   Lock,
+  Search,
   Sparkles,
   Trophy,
   X,
@@ -35,7 +36,7 @@ const MINIMIZED_PREF_KEY = 'soundbook_growth_companion_minimized_v1';
  * 帳號專屬左下角「聽讀成長 2D 動態精靈」懸浮元件
  * - 僅於使用帳號登入後顯示（訪客模式與未登入不顯示）
  * - 固定呈現於畫面左下角，依據帳號累計播放時數即時成長並切換對應階段之 2D 動態圖案
- * - 點擊可展開完整成長路線圖、目前累計時數與距離下一階段剩餘分鐘數
+ * - 點擊可展開完整成長路線圖、目前累計時數與距離下一階段剩餘分鐘數（具備視窗高度自適應捲動，不裁切頂部）
  */
 export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> = ({
   currentUser,
@@ -48,6 +49,8 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
   const [storedSeconds, setStoredSeconds] = useState<number>(0);
   const [liveSeconds, setLiveSeconds] = useState<number>(0);
   const [isDetailsOpen, setIsDetailsOpen] = useState<boolean>(false);
+  const [roadmapFilter, setRoadmapFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
+  const [roadmapSearch, setRoadmapSearch] = useState<string>('');
   const [isMinimized, setIsMinimized] = useState<boolean>(() => {
     try {
       return localStorage.getItem(MINIMIZED_PREF_KEY) === 'true';
@@ -157,6 +160,24 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
     progress.currentStage.themeColor,
   ]);
 
+  const filteredRoadmapStages = useMemo(() => {
+    const q = roadmapSearch.trim().toLowerCase();
+    return progress.stages
+      .map((st, idx) => ({ st, idx, lv: idx + 1 }))
+      .filter(({ st, idx, lv }) => {
+        if (roadmapFilter === 'unlocked' && idx > progress.currentStageIndex) return false;
+        if (roadmapFilter === 'locked' && idx <= progress.currentStageIndex) return false;
+        if (!q) return true;
+        return (
+          st.name.toLowerCase().includes(q) ||
+          `lv.${lv}`.includes(q) ||
+          `lv${lv}`.includes(q) ||
+          String(lv) === q ||
+          String(st.minMinutes).includes(q)
+        );
+      });
+  }, [progress.stages, progress.currentStageIndex, roadmapFilter, roadmapSearch]);
+
   const toggleMinimized = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsMinimized((prev) => {
@@ -188,9 +209,13 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
   const isActivelyListening = liveSeconds > 0;
 
   return (
-    <div className="fixed bottom-5 left-4 sm:left-5 z-40 flex flex-col items-start gap-2.5 select-none pointer-events-none">
+    <div
+      className={`fixed bottom-4 left-3.5 sm:bottom-5 sm:left-5 flex flex-col items-start gap-2.5 select-none pointer-events-none ${
+        isDetailsOpen ? 'z-50' : 'z-40'
+      }`}
+    >
       {/* 升級慶祝浮動提示 */}
-      {levelUpBanner && (
+      {levelUpBanner && !isDetailsOpen && (
         <div
           className="pointer-events-auto max-w-[300px] rounded-2xl bg-gradient-to-r from-[#2D1D14] via-[#4A2F1D] to-[#2D1D14] text-[#FFFDF9] border-2 border-[#E6C594] shadow-2xl px-3.5 py-2.5 flex items-center gap-3 animate-bounce"
           role="status"
@@ -221,14 +246,17 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
         </div>
       )}
 
-      {/* 展開的詳細成長歷程與路線圖卡片 */}
+      {/* 展開的詳細成長歷程與路線圖卡片（高度嚴格受視窗上限約束，確保頂部標頭永不被裁切） */}
       {isDetailsOpen && (
-        <div className="pointer-events-auto w-[310px] sm:w-[350px] max-w-[calc(100vw-2rem)] rounded-2xl bg-[#FFFDF9] border-2 border-[#C8A882] shadow-2xl overflow-hidden">
-          {/* 頂部深木質標頭 */}
-          <div className="bg-gradient-to-r from-[#261A13] via-[#3B271B] to-[#4E3526] text-[#FAF5EC] px-4 py-3 flex items-center justify-between gap-2 border-b border-[#6C4B32]">
+        <div
+          style={{ maxHeight: 'min(560px, calc(100vh - 132px))' }}
+          className="pointer-events-auto w-[320px] sm:w-[360px] max-w-[calc(100vw-1.75rem)] rounded-2xl bg-[#FFFDF9] border-2 border-[#C8A882] shadow-2xl flex flex-col overflow-hidden"
+        >
+          {/* 頂部深木質標頭（固定不捲動、絕不裁切） */}
+          <div className="shrink-0 bg-gradient-to-r from-[#261A13] via-[#3B271B] to-[#4E3526] text-[#FAF5EC] px-4 py-3 flex items-center justify-between gap-2 border-b border-[#6C4B32]">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className="w-12 h-12 rounded-xl p-1 flex items-center justify-center shrink-0 shadow-md ring-2 ring-[#E6C594]/50"
+                className="w-11 h-11 rounded-xl p-1 flex items-center justify-center shrink-0 shadow-md ring-2 ring-[#E6C594]/50"
                 style={{ backgroundColor: currentStage.themeColor }}
               >
                 {getAnimatedGifIcon(currentStage.icon, 'w-full h-full')}
@@ -236,10 +264,10 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold font-mono bg-[#D4A373]/25 text-[#F6D38B] border border-[#D4A373]/40">
-                    Lv.{levelNumber}
+                    Lv.{levelNumber} / {progress.stages.length}
                   </span>
                   <span className="text-[11px] text-[#D8C2A9] truncate">
-                    {currentUser.displayName} 的專屬夥伴
+                    {currentUser.displayName} 的夥伴
                   </span>
                 </div>
                 <h4 className="text-sm sm:text-base font-bold font-serif-tc text-white truncate mt-0.5">
@@ -257,152 +285,204 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
             </button>
           </div>
 
-          {/* 進度摘要區 */}
-          <div className="p-4 space-y-3 bg-[#FAF4E8]/70 border-b border-[#E7DAC3]">
-            {currentStage.description && (
-              <p className="text-xs text-[#5A4636] leading-relaxed bg-white/85 px-3 py-2 rounded-xl border border-[#E5D7C0]">
-                {currentStage.description}
-              </p>
-            )}
+          {/* 內部自適應捲動主體（小螢幕與矮視窗也能完整滑動查看所有內容） */}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+            {/* 進度摘要區 */}
+            <div className="p-3.5 space-y-2.5 bg-[#FAF4E8]/75 border-b border-[#E7DAC3]">
+              {currentStage.description && (
+                <p className="text-xs text-[#5A4636] leading-relaxed bg-white/85 px-3 py-2 rounded-xl border border-[#E5D7C0]">
+                  {currentStage.description}
+                </p>
+              )}
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="bg-white rounded-xl p-2.5 border border-[#E5D7C0]">
-                <div className="flex items-center gap-1 text-[10px] text-[#7D6652] font-semibold">
-                  <Clock className="w-3 h-3 text-[#8B5A2B]" />
-                  <span>累計播放時數</span>
-                  {isActivelyListening && (
-                    <span
-                      className="ml-auto inline-flex items-center gap-0.5 text-[9px] text-emerald-700 font-bold"
-                      title="正在即時累計播放時數"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                      聆聽中
-                    </span>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="bg-white rounded-xl p-2.5 border border-[#E5D7C0]">
+                  <div className="flex items-center gap-1 text-[10px] text-[#7D6652] font-semibold">
+                    <Clock className="w-3 h-3 text-[#8B5A2B]" />
+                    <span>累計播放時數</span>
+                    {isActivelyListening && (
+                      <span
+                        className="ml-auto inline-flex items-center gap-0.5 text-[9px] text-emerald-700 font-bold"
+                        title="正在即時累計播放時數"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                        聆聽中
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-sm font-bold text-[#2C221E] mt-0.5">
+                    {formatListeningDurationZh(totalSeconds)}
+                  </div>
+                  <div className="text-[10px] text-[#8B735B] font-mono">
+                    約 {totalMinutes.toFixed(1)} 分鐘
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-xl p-2.5 border border-[#E5D7C0]">
+                  <div className="flex items-center gap-1 text-[10px] text-[#7D6652] font-semibold">
+                    <Trophy className="w-3 h-3 text-amber-600" />
+                    <span>下一成長階段</span>
+                  </div>
+                  {isMaxStage || !nextStage ? (
+                    <>
+                      <div className="text-sm font-bold text-amber-700 mt-0.5">
+                        已達最高殿堂
+                      </div>
+                      <div className="text-[10px] text-[#8B735B]">
+                        全 {progress.stages.length} 階段皆已解鎖
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-sm font-bold text-[#2C221E] truncate mt-0.5">
+                        {nextStage.name}
+                      </div>
+                      <div className="text-[10px] text-[#8B5A2B] font-semibold">
+                        還差約 {roundedRemaining.toLocaleString()} 分鐘
+                      </div>
+                    </>
                   )}
                 </div>
-                <div className="text-sm font-bold text-[#2C221E] mt-0.5">
-                  {formatListeningDurationZh(totalSeconds)}
+              </div>
+
+              {/* 視覺化成長進度條 */}
+              <div>
+                <div className="flex items-center justify-between text-[11px] font-semibold text-[#5C3A1B] mb-1">
+                  <span>
+                    {isMaxStage || !nextStage
+                      ? '滿級完成度 100%'
+                      : `升級進度（${roundedMinutes.toLocaleString()} / ${nextStage.minMinutes.toLocaleString()} 分鐘）`}
+                  </span>
+                  <span className="font-mono text-[#8B5A2B]">
+                    {Math.round(progressPercent)}%
+                  </span>
                 </div>
-                <div className="text-[10px] text-[#8B735B] font-mono">
-                  約 {totalMinutes.toFixed(1)} 分鐘
+                <div className="h-2 w-full rounded-full bg-[#E8DBC5] overflow-hidden shadow-inner">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${Math.max(isMaxStage ? 100 : 3, progressPercent)}%`,
+                      backgroundColor: currentStage.themeColor,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 完整成長階段圖鑑（支援狀態篩選與快速搜尋 100 階） */}
+            <div className="p-3.5 bg-[#FFFDF9] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#3A271C]">
+                  成長階段圖鑑（共 {progress.stages.length} 階）
+                </span>
+                <div className="flex items-center gap-1">
+                  {(
+                    [
+                      { id: 'all', label: '全部' },
+                      { id: 'unlocked', label: `已解鎖(${levelNumber})` },
+                      {
+                        id: 'locked',
+                        label: `未解鎖(${Math.max(0, progress.stages.length - levelNumber)})`,
+                      },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setRoadmapFilter(tab.id)}
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer ${
+                        roadmapFilter === tab.id
+                          ? 'bg-[#8B5A2B] text-white'
+                          : 'bg-[#FAF4E8] text-[#6E5D4F] border border-[#E2D3BC] hover:bg-[#EFE2CC]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="bg-white rounded-xl p-2.5 border border-[#E5D7C0]">
-                <div className="flex items-center gap-1 text-[10px] text-[#7D6652] font-semibold">
-                  <Trophy className="w-3 h-3 text-amber-600" />
-                  <span>下一成長階段</span>
-                </div>
-                {isMaxStage || !nextStage ? (
-                  <>
-                    <div className="text-sm font-bold text-amber-700 mt-0.5">
-                      已達最高殿堂
-                    </div>
-                    <div className="text-[10px] text-[#8B735B]">
-                      全 {progress.stages.length} 階段皆已解鎖
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="text-sm font-bold text-[#2C221E] truncate mt-0.5">
-                      {nextStage.name}
-                    </div>
-                    <div className="text-[10px] text-[#8B5A2B] font-semibold">
-                      還差約 {roundedRemaining} 分鐘
-                    </div>
-                  </>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#8B735B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={roadmapSearch}
+                  onChange={(e) => setRoadmapSearch(e.target.value)}
+                  placeholder="搜尋階段名稱、等級 (如 Lv.50) 或分鐘數..."
+                  className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-[#DECBB0] bg-[#FAF7F2] text-xs focus:outline-none focus:border-[#8B5A2B] focus:bg-white"
+                />
+                {roadmapSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setRoadmapSearch('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8B735B] hover:text-[#2C221E] cursor-pointer"
+                    title="清除搜尋"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
                 )}
               </div>
-            </div>
 
-            {/* 視覺化成長進度條 */}
-            <div>
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[#5C3A1B] mb-1">
-                <span>
-                  {isMaxStage || !nextStage
-                    ? '滿級完成度 100%'
-                    : `升級進度（${roundedMinutes} / ${nextStage.minMinutes} 分鐘）`}
-                </span>
-                <span className="font-mono text-[#8B5A2B]">
-                  {Math.round(progressPercent)}%
-                </span>
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-[#E8DBC5] overflow-hidden shadow-inner">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${Math.max(isMaxStage ? 100 : 3, progressPercent)}%`,
-                    backgroundColor: currentStage.themeColor,
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* 完整成長階段路線圖 */}
-          <div className="p-3.5 bg-[#FFFDF9]">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-[#3A271C]">
-                成長階段圖鑑（共 {progress.stages.length} 階）
-              </span>
-              <span className="text-[10px] text-[#8B735B]">
-                依累計播放分鐘自動解鎖
-              </span>
-            </div>
-            <div className="max-h-56 overflow-y-auto pr-1 space-y-1.5">
-              {progress.stages.map((st, idx) => {
-                const lv = idx + 1;
-                const isCurrent = idx === progress.currentStageIndex;
-                const isUnlocked = idx <= progress.currentStageIndex;
-                return (
-                  <div
-                    key={st.id}
-                    className={`flex items-center gap-2.5 p-2 rounded-xl border transition ${
-                      isCurrent
-                        ? 'bg-[#FFF7E6] border-[#D4A373] shadow-xs'
-                        : isUnlocked
-                        ? 'bg-[#FAF6EE] border-[#E5D7C0]'
-                        : 'bg-[#F6F3EE]/70 border-[#EAE2D6] opacity-75'
-                    }`}
-                  >
-                    <div
-                      className={`w-10 h-10 rounded-xl p-1 flex items-center justify-center shrink-0 shadow-xs ${
-                        isUnlocked ? '' : 'grayscale opacity-70'
-                      }`}
-                      style={{ backgroundColor: st.themeColor }}
-                    >
-                      {getAnimatedGifIcon(st.icon, 'w-full h-full')}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-[#2C221E] text-[#F6D38B]">
-                          Lv.{lv}
-                        </span>
-                        <span className="text-xs font-bold text-[#2C221E] truncate">
-                          {st.name}
-                        </span>
-                        {isCurrent && (
-                          <span className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-600 text-white shrink-0">
-                            目前階段
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-[#7D6652] mt-0.5">
-                        {st.minMinutes === 0
-                          ? '帳號登入初始階段（0 分鐘）'
-                          : `累計播放滿 ${st.minMinutes.toLocaleString()} 分鐘解鎖`}
-                      </div>
-                    </div>
-                    <div className="shrink-0">
-                      {isUnlocked ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      ) : (
-                        <Lock className="w-3.5 h-3.5 text-[#A59482]" />
-                      )}
-                    </div>
+              <div className="space-y-1.5">
+                {filteredRoadmapStages.length === 0 ? (
+                  <div className="text-center text-xs text-[#8B735B] py-4">
+                    沒有符合條件的成長階段
                   </div>
-                );
-              })}
+                ) : (
+                  filteredRoadmapStages.map(({ st, idx, lv }) => {
+                    const isCurrent = idx === progress.currentStageIndex;
+                    const isUnlocked = idx <= progress.currentStageIndex;
+                    return (
+                      <div
+                        key={st.id}
+                        className={`flex items-center gap-2.5 p-2 rounded-xl border transition ${
+                          isCurrent
+                            ? 'bg-[#FFF7E6] border-[#D4A373] shadow-xs'
+                            : isUnlocked
+                            ? 'bg-[#FAF6EE] border-[#E5D7C0]'
+                            : 'bg-[#F6F3EE]/70 border-[#EAE2D6] opacity-80'
+                        }`}
+                      >
+                        <div
+                          className={`w-10 h-10 rounded-xl p-1 flex items-center justify-center shrink-0 shadow-xs ${
+                            isUnlocked ? '' : 'grayscale opacity-70'
+                          }`}
+                          style={{ backgroundColor: st.themeColor }}
+                        >
+                          {getAnimatedGifIcon(st.icon, 'w-full h-full')}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-[#2C221E] text-[#F6D38B] shrink-0">
+                              Lv.{lv}
+                            </span>
+                            <span className="text-xs font-bold text-[#2C221E] truncate">
+                              {st.name}
+                            </span>
+                            {isCurrent && (
+                              <span className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-600 text-white shrink-0">
+                                目前
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-[#7D6652] mt-0.5">
+                            {st.minMinutes === 0
+                              ? '帳號登入初始階段（0 分鐘）'
+                              : `累計播放滿 ${st.minMinutes.toLocaleString()} 分鐘解鎖`}
+                          </div>
+                        </div>
+                        <div className="shrink-0">
+                          {isUnlocked ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          ) : (
+                            <Lock className="w-3.5 h-3.5 text-[#A59482]" />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -493,8 +573,8 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
             <div className="flex items-center justify-between text-[10px] text-[#7D6652] mt-0.5 gap-2">
               <span className="font-mono font-semibold text-[#5C3A1B]">
                 {isMaxStage || !nextStage
-                  ? `已聆聽 ${roundedMinutes} 分 · 滿級`
-                  : `${roundedMinutes} / ${nextStage.minMinutes} 分鐘`}
+                  ? `已聆聽 ${roundedMinutes.toLocaleString()} 分 · 滿級`
+                  : `${roundedMinutes.toLocaleString()} / ${nextStage.minMinutes.toLocaleString()} 分鐘`}
               </span>
               {!isMaxStage && nextStage && (
                 <span className="text-[10px] font-mono text-[#8B5A2B] font-bold">

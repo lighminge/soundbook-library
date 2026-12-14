@@ -1,80 +1,22 @@
-import { collection, doc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDocs,
+  setDoc,
+  deleteDoc,
+  writeBatch,
+  Firestore,
+} from 'firebase/firestore';
 import { GrowthStage } from '../types';
 import { getDbInstance } from './storageService';
+import { DEFAULT_GROWTH_STAGES_100 } from '../constants/defaultGrowthStages';
 
 const LOCAL_GROWTH_STAGES_KEY = 'soundbook_growth_stages_v1';
 
 /** 當成長階段設定更新時廣播給左下角成長精靈與其他元件 */
 export const GROWTH_STAGES_CHANGED_EVENT = 'soundbook-growth-stages-changed';
 
-export const DEFAULT_GROWTH_STAGES: GrowthStage[] = [
-  {
-    id: 'stage_1',
-    name: '初綻嫩芽',
-    minMinutes: 0,
-    icon: 'Sprout',
-    themeColor: '#2E7D32',
-    description: '剛踏入聲書閣的聽讀新芽，開啟美好的有聲旅程！',
-    order: 1,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'stage_2',
-    name: '靈動幼兔',
-    minMinutes: 30,
-    icon: 'Rabbit',
-    themeColor: '#1E6B7B',
-    description: '累計聆聽滿 30 分鐘，耳朵越來越靈敏囉！',
-    order: 2,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'stage_3',
-    name: '書閣小貓',
-    minMinutes: 100,
-    icon: 'Cat',
-    themeColor: '#B86B2B',
-    description: '突破 100 分鐘！悠然漫步於有聲書閣的忠實書友。',
-    order: 3,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'stage_4',
-    name: '智慧貓頭鷹',
-    minMinutes: 300,
-    icon: 'Owl',
-    themeColor: '#5B4B8A',
-    description: '累計聆聽達 300 分鐘，博覽群聲、洞見非凡智慧！',
-    order: 4,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'stage_5',
-    name: '夢幻獨角獸',
-    minMinutes: 600,
-    icon: 'Unicorn',
-    themeColor: '#9C2766',
-    description: '累計聆聽滿 600 分鐘，散發純淨靈感的傳說級聽讀家！',
-    order: 5,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'stage_6',
-    name: '祥瑞飛龍',
-    minMinutes: 1000,
-    icon: 'Dragon',
-    themeColor: '#9E2A2B',
-    description: '跨越千分殿堂！遨遊聲海的最高榮耀守護神獸。',
-    order: 6,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-];
+export const DEFAULT_GROWTH_STAGES: GrowthStage[] = DEFAULT_GROWTH_STAGES_100;
 
 export function sortGrowthStages(stages: GrowthStage[]): GrowthStage[] {
   return [...stages].sort((a, b) => {
@@ -135,8 +77,40 @@ function sanitizeStage(stage: GrowthStage): GrowthStage {
   };
 }
 
+/** 檢查是否為舊版預設的 6 階段資料（stage_1 ~ stage_6），若是則自動無縫升級至新版 100 階段 */
+function isLegacySixStageSeed(stages: GrowthStage[]): boolean {
+  if (stages.length !== 6) return false;
+  const legacyIds = new Set(['stage_1', 'stage_2', 'stage_3', 'stage_4', 'stage_5', 'stage_6']);
+  return stages.every((s) => legacyIds.has(s.id));
+}
+
+/** 使用 Firestore writeBatch 批次寫入與刪除（每次最多 400 筆，大幅加快 100 階段寫入速度） */
+async function batchSyncStagesToFirestore(
+  db: Firestore,
+  stagesToSet: GrowthStage[],
+  idsToDelete: string[] = []
+): Promise<void> {
+  const ops: Array<{ type: 'set'; stage: GrowthStage } | { type: 'delete'; id: string }> = [
+    ...idsToDelete.map((id) => ({ type: 'delete' as const, id })),
+    ...stagesToSet.map((stage) => ({ type: 'set' as const, stage: sanitizeStage(stage) })),
+  ];
+  const CHUNK_SIZE = 400;
+  for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+    const chunk = ops.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+    for (const op of chunk) {
+      if (op.type === 'delete') {
+        batch.delete(doc(db, 'growthStages', op.id));
+      } else {
+        batch.set(doc(db, 'growthStages', op.stage.id), op.stage);
+      }
+    }
+    await batch.commit();
+  }
+}
+
 /**
- * 載入所有成長階段設定（優先從雲端 Firestore 讀取；若雲端尚無資料則自動初始化預設階段並同步）
+ * 載入所有成長階段設定（優先從雲端 Firestore 讀取；若為空或為舊版 6 階段種子則自動升級至預設 100 階段）
  */
 export async function loadGrowthStages(): Promise<GrowthStage[]> {
   const db = getDbInstance();
@@ -150,20 +124,28 @@ export async function loadGrowthStages(): Promise<GrowthStage[]> {
             .filter((s) => s && typeof s.id === 'string' && typeof s.name === 'string')
         );
         if (cloudStages.length > 0) {
+          // 若仍為初版預設 6 階段，自動升級至完整的 100 階段並批次同步雲端
+          if (isLegacySixStageSeed(cloudStages)) {
+            const upgraded = sortGrowthStages(DEFAULT_GROWTH_STAGES_100);
+            writeLocalGrowthStages(upgraded);
+            await batchSyncStagesToFirestore(db, upgraded).catch((err) =>
+              console.warn('自動升級雲端 100 成長階段失敗:', err)
+            );
+            notifyGrowthStagesChanged(upgraded);
+            return upgraded;
+          }
           writeLocalGrowthStages(cloudStages);
           return cloudStages;
         }
       }
-      // 若雲端為空，檢查本機是否已有設定，否則種入預設 6 階段並嘗試寫入雲端
+      // 若雲端為空，檢查本機是否已有自訂設定（排除舊版 6 階段），否則種入預設 100 階段並批次寫入雲端
       const local = readLocalGrowthStages();
-      const seed = sortGrowthStages(local.length > 0 ? local : DEFAULT_GROWTH_STAGES);
+      const seed = sortGrowthStages(
+        local.length > 0 && !isLegacySixStageSeed(local) ? local : DEFAULT_GROWTH_STAGES_100
+      );
       writeLocalGrowthStages(seed);
-      await Promise.all(
-        seed.map((s) =>
-          setDoc(doc(db, 'growthStages', s.id), sanitizeStage(s)).catch((err) =>
-            console.warn('初始化雲端成長階段失敗:', err)
-          )
-        )
+      await batchSyncStagesToFirestore(db, seed).catch((err) =>
+        console.warn('初始化雲端 100 成長階段失敗:', err)
       );
       return seed;
     } catch (e) {
@@ -172,10 +154,10 @@ export async function loadGrowthStages(): Promise<GrowthStage[]> {
   }
 
   const local = readLocalGrowthStages();
-  if (local.length > 0) {
+  if (local.length > 0 && !isLegacySixStageSeed(local)) {
     return sortGrowthStages(local);
   }
-  const defaults = sortGrowthStages(DEFAULT_GROWTH_STAGES);
+  const defaults = sortGrowthStages(DEFAULT_GROWTH_STAGES_100);
   writeLocalGrowthStages(defaults);
   return defaults;
 }
@@ -186,11 +168,13 @@ export async function loadGrowthStages(): Promise<GrowthStage[]> {
 export async function saveGrowthStage(stage: GrowthStage): Promise<GrowthStage[]> {
   const clean = sanitizeStage(stage);
   const current = readLocalGrowthStages();
-  const baseList = current.length > 0 ? current : [...DEFAULT_GROWTH_STAGES];
+  const baseList = current.length > 0 ? current : [...DEFAULT_GROWTH_STAGES_100];
   const existsIdx = baseList.findIndex((s) => s.id === clean.id);
   const nextList =
     existsIdx >= 0
-      ? baseList.map((s) => (s.id === clean.id ? { ...clean, createdAt: s.createdAt || clean.createdAt } : s))
+      ? baseList.map((s) =>
+          s.id === clean.id ? { ...clean, createdAt: s.createdAt || clean.createdAt } : s
+        )
       : [...baseList, clean];
 
   const sorted = sortGrowthStages(nextList);
@@ -218,7 +202,7 @@ export async function saveGrowthStage(stage: GrowthStage): Promise<GrowthStage[]
  */
 export async function deleteGrowthStage(stageId: string): Promise<GrowthStage[]> {
   const current = readLocalGrowthStages();
-  const baseList = current.length > 0 ? current : [...DEFAULT_GROWTH_STAGES];
+  const baseList = current.length > 0 ? current : [...DEFAULT_GROWTH_STAGES_100];
   if (baseList.length <= 1) {
     return sortGrowthStages(baseList);
   }
@@ -239,11 +223,11 @@ export async function deleteGrowthStage(stageId: string): Promise<GrowthStage[]>
 }
 
 /**
- * 恢復為系統預設的 6 個成長階段（同步覆蓋雲端與本機）
+ * 恢復為系統預設的 100 個成長階段（使用 writeBatch 原子同步覆蓋雲端與本機）
  */
 export async function resetDefaultGrowthStages(): Promise<GrowthStage[]> {
   const now = new Date().toISOString();
-  const freshDefaults = DEFAULT_GROWTH_STAGES.map((s) => ({
+  const freshDefaults = DEFAULT_GROWTH_STAGES_100.map((s) => ({
     ...s,
     createdAt: s.createdAt,
     updatedAt: now,
@@ -254,16 +238,10 @@ export async function resetDefaultGrowthStages(): Promise<GrowthStage[]> {
     try {
       const snap = await getDocs(collection(db, 'growthStages'));
       const defaultIds = new Set(freshDefaults.map((s) => s.id));
-      await Promise.all([
-        ...snap.docs
-          .filter((d) => !defaultIds.has(d.id))
-          .map((d) => deleteDoc(doc(db, 'growthStages', d.id)).catch(() => {})),
-        ...freshDefaults.map((s) =>
-          setDoc(doc(db, 'growthStages', s.id), sanitizeStage(s)).catch(() => {})
-        ),
-      ]);
+      const extraIds = snap.docs.filter((d) => !defaultIds.has(d.id)).map((d) => d.id);
+      await batchSyncStagesToFirestore(db, freshDefaults, extraIds);
     } catch (e) {
-      console.warn('重置雲端成長階段失敗:', e);
+      console.warn('重置雲端 100 成長階段失敗:', e);
     }
   }
 
@@ -296,7 +274,7 @@ export function resolveGrowthProgress(
   const safeSeconds = Math.max(0, Number.isFinite(totalSeconds) ? totalSeconds : 0);
   const totalMinutes = safeSeconds / 60;
   const stages = sortGrowthStages(
-    rawStages && rawStages.length > 0 ? rawStages : DEFAULT_GROWTH_STAGES
+    rawStages && rawStages.length > 0 ? rawStages : DEFAULT_GROWTH_STAGES_100
   );
 
   let currentIdx = 0;
