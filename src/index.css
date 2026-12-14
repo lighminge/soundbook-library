@@ -251,3 +251,38 @@
     animation: none;
   }
 }
+
+/* 左下角動態夥伴「播放語音檔」漫畫對話框彈出與 2 秒淡出動畫 */
+@keyframes comic-speech-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.72);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.04);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.92);
+  }
+}
+
+.animate-comic-speech {
+  transform-origin: 28px bottom;
+  animation: comic-speech-pop 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-comic-speech {
+    animation: none;
+  }
+}

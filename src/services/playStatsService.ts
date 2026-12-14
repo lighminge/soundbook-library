@@ -11,6 +11,23 @@ const MIN_RECORD_SECONDS = 1; // 少於 1 秒的播放不列入統計
 export const PLAY_LOGS_CHANGED_EVENT = 'soundbook-play-logs-changed';
 /** 當放映室正在即時播放時，每秒通知未落盤的即時累計秒數增量，讓左下角進度條即時流動 */
 export const PLAY_LIVE_SECONDS_EVENT = 'soundbook-play-live-seconds';
+/** 當使用者開始播放任一語音檔時廣播，讓左下角動態夥伴彈出漫畫對話框顯示檔名 */
+export const PLAY_STARTED_EVENT = 'soundbook-play-started';
+
+export function emitPlaybackStarted(title: string, audioId?: string): void {
+  if (typeof window === 'undefined') return;
+  const cleanTitle = String(title || '').trim();
+  if (!cleanTitle) return;
+  try {
+    window.dispatchEvent(
+      new CustomEvent(PLAY_STARTED_EVENT, {
+        detail: { title: cleanTitle, audioId: audioId || '' },
+      })
+    );
+  } catch {
+    // ignore
+  }
+}
 
 export function emitLivePlaybackSeconds(unflushedSeconds: number): void {
   if (typeof window === 'undefined') return;

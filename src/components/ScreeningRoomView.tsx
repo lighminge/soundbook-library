@@ -74,7 +74,11 @@ import {
   sortSlidesBySegmentRange,
 } from '../utils/srtUtils';
 import { getAudioItemCallNumberMap } from '../utils/audioFileUtils';
-import { emitLivePlaybackSeconds, recordPlayLog } from '../services/playStatsService';
+import {
+  emitLivePlaybackSeconds,
+  emitPlaybackStarted,
+  recordPlayLog,
+} from '../services/playStatsService';
 
 interface ScreeningRoomViewProps {
   categories: Category[];
@@ -2337,6 +2341,9 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
         }}
         onPlay={() => {
           setIsPlaying(true);
+          if (currentItem?.title) {
+            emitPlaybackStarted(currentItem.title, currentItem.id);
+          }
           if (audioRef.current) trackPlayProgress(audioRef.current.currentTime, true);
           if (receiverConnectionsRef.current.length > 0) {
             const payload = JSON.stringify({

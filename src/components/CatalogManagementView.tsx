@@ -73,6 +73,7 @@ import {
   deleteSavedSpeaker,
 } from '../services/storageService';
 import { getAudioItemCallNumberMap, getAudioFileType } from '../utils/audioFileUtils';
+import { emitPlaybackStarted } from '../services/playStatsService';
 
 interface CatalogManagementViewProps {
   categories: Category[];
@@ -2605,6 +2606,9 @@ export const CatalogManagementView: React.FC<CatalogManagementViewProps> = ({
                               autoPlay
                               onPlay={() => {
                                 setIsPreviewPlaying(true);
+                                if (item?.title) {
+                                  emitPlaybackStarted(item.title, item.id);
+                                }
                                 if (previewAudioRef.current) {
                                   previewAudioRef.current.playbackRate = previewPlaybackRate;
                                 }

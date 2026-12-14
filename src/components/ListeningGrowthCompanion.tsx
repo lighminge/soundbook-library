@@ -23,6 +23,7 @@ import {
 import {
   PLAY_LIVE_SECONDS_EVENT,
   PLAY_LOGS_CHANGED_EVENT,
+  PLAY_STARTED_EVENT,
   getGuestTotalPlayedSeconds,
   getUserTotalPlayedSeconds,
   loadPlayLogs,
@@ -76,9 +77,14 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
     icon: string;
     themeColor: string;
   } | null>(null);
+  const [speechBubble, setSpeechBubble] = useState<{
+    title: string;
+    key: number;
+  } | null>(null);
 
   const prevLevelRef = useRef<number | null>(null);
   const hasLoadedInitialRef = useRef<boolean>(false);
+  const speechTimerRef = useRef<number | null>(null);
 
   const refreshData = useCallback(async () => {
     if (!isLoggedIn || !currentUser) return;
@@ -142,15 +148,34 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
       const delta = Number(custom?.detail?.unflushedSeconds ?? 0);
       setLiveSeconds(Number.isFinite(delta) && delta > 0 ? delta : 0);
     };
+    const handlePlayStarted = (e: Event) => {
+      const custom = e as CustomEvent<{ title?: string }>;
+      const title = (custom?.detail?.title || '').trim();
+      if (!title) return;
+      if (speechTimerRef.current !== null) {
+        window.clearTimeout(speechTimerRef.current);
+      }
+      setSpeechBubble({ title, key: Date.now() });
+      speechTimerRef.current = window.setTimeout(() => {
+        setSpeechBubble(null);
+        speechTimerRef.current = null;
+      }, 2200);
+    };
 
     window.addEventListener(PLAY_LOGS_CHANGED_EVENT, handleLogsChanged);
     window.addEventListener(GROWTH_STAGES_CHANGED_EVENT, handleStagesChanged);
     window.addEventListener(PLAY_LIVE_SECONDS_EVENT, handleLiveSeconds);
+    window.addEventListener(PLAY_STARTED_EVENT, handlePlayStarted);
 
     return () => {
       window.removeEventListener(PLAY_LOGS_CHANGED_EVENT, handleLogsChanged);
       window.removeEventListener(GROWTH_STAGES_CHANGED_EVENT, handleStagesChanged);
       window.removeEventListener(PLAY_LIVE_SECONDS_EVENT, handleLiveSeconds);
+      window.removeEventListener(PLAY_STARTED_EVENT, handlePlayStarted);
+      if (speechTimerRef.current !== null) {
+        window.clearTimeout(speechTimerRef.current);
+        speechTimerRef.current = null;
+      }
     };
   }, [isLoggedIn, refreshData]);
 
@@ -270,6 +295,44 @@ export const ListeningGrowthCompanion: React.FC<ListeningGrowthCompanionProps> =
         isDetailsOpen ? 'z-50' : 'z-40'
       }`}
     >
+      {/* 播放語音檔時的漫畫風格對話框（彈出顯示目前播放檔名，約 2 秒後自動消失） */}
+      {speechBubble && !isDetailsOpen && (
+        <div
+          key={speechBubble.key}
+          role="status"
+          aria-live="polite"
+          className="animate-comic-speech pointer-events-none relative ml-1 mb-1 max-w-[270px] sm:max-w-[310px]"
+        >
+          <div className="relative rounded-2xl bg-[#FFFDF8] border-[2.5px] border-[#261A13] px-3.5 py-2.5 shadow-[4px_4px_0_#261A13]">
+            <div className="flex items-center gap-1.5 text-[10px] font-extrabold tracking-wide text-[#8B5A2B]">
+              <span className="inline-block animate-bounce">🎵</span>
+              <span>正在播放語音檔！</span>
+            </div>
+            <p className="text-xs sm:text-[13px] font-bold font-serif-tc text-[#261A13] leading-snug mt-0.5 line-clamp-2 break-words">
+              《{speechBubble.title}》
+            </p>
+          </div>
+          {/* 漫畫對話框指向夥伴頭頂的尖角尾巴 */}
+          <svg
+            width="24"
+            height="14"
+            viewBox="0 0 24 14"
+            className="block ml-5 -mt-[2.5px] drop-shadow-[3px_2px_0_#261A13]"
+            aria-hidden="true"
+          >
+            <path
+              d="M2 0 L8 12 L21 0 Z"
+              fill="#FFFDF8"
+              stroke="#261A13"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            />
+            {/* 遮蓋與上方外框交界線，讓漫畫尾巴與對話框融為一體 */}
+            <line x1="3" y1="0" x2="20" y2="0" stroke="#FFFDF8" strokeWidth="3.5" />
+          </svg>
+        </div>
+      )}
+
       {/* 升級慶祝浮動提示 */}
       {levelUpBanner && !isDetailsOpen && (
         <div

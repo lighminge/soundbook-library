@@ -74,6 +74,7 @@ import {
   sortSlidesBySegmentRange,
 } from '../utils/srtUtils';
 import { formatDuration, getCategoryIcon, getCategoryEmoji } from './DashboardView';
+import { emitPlaybackStarted } from '../services/playStatsService';
 
 interface AudioLibraryViewProps {
   categories: Category[];
@@ -2570,7 +2571,12 @@ export const AudioLibraryView: React.FC<AudioLibraryViewProps> = ({
                     onSeeking={(e) => setEditorCurrentTime(e.currentTarget.currentTime)}
                     onSeeked={(e) => setEditorCurrentTime(e.currentTarget.currentTime)}
                     onLoadedMetadata={(e) => setEditorCurrentTime(e.currentTarget.currentTime)}
-                    onPlay={() => setIsEditorPlaying(true)}
+                    onPlay={() => {
+                      setIsEditorPlaying(true);
+                      if (title) {
+                        emitPlaybackStarted(title, editingItem?.id);
+                      }
+                    }}
                     onPause={() => setIsEditorPlaying(false)}
                     onEnded={() => setIsEditorPlaying(false)}
                     className="w-full h-9"
