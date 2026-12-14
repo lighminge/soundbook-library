@@ -10,6 +10,12 @@ import {
   KANTO_PACK_ID,
   KANTO_TIER_RANGES,
 } from './kantoPokemonStages';
+import {
+  DEFAULT_DQ_HERO_STAGES_100,
+  DQ_HERO_ICON_CATALOG,
+  DQ_HERO_PACK_ID,
+  DQ_HERO_TIER_RANGES,
+} from './dqHeroStages';
 
 export interface GrowthTierRange {
   readonly id: string;
@@ -69,6 +75,20 @@ export const GROWTH_STAGE_PACKS: readonly GrowthStagePack[] = [
     customIcons: KANTO_ICON_CATALOG,
     iconSubdir: 'kanto',
   },
+  {
+    id: DQ_HERO_PACK_ID,
+    packNumber: 3,
+    name: '第 3 套：勇者鬥惡龍・傳說勇者（100 階）',
+    shortName: '第 3 套・傳說勇者',
+    badgeLabel: '100 階',
+    description: '鳥山明畫風單一勇者角色全程連貫成長（Lv.1 初心者檜木棒 ～ Lv.100 羅德創世斬），隨等級換裝神鎧、神劍盾牌與 12 幀經典招式特效！',
+    previewIcon: 'dq_074',
+    accentColor: '#1E40AF',
+    stages: DEFAULT_DQ_HERO_STAGES_100,
+    tierRanges: DQ_HERO_TIER_RANGES,
+    customIcons: DQ_HERO_ICON_CATALOG,
+    iconSubdir: 'dq-hero',
+  },
 ];
 
 const PACK_BY_ID = new Map<string, GrowthStagePack>(
@@ -96,8 +116,9 @@ export function inferStagePackId(stage: Pick<GrowthStage, 'id' | 'packId'>): str
   if (stage.packId && PACK_BY_ID.has(stage.packId)) {
     return stage.packId;
   }
-  if (typeof stage.id === 'string' && stage.id.startsWith('kanto_')) {
-    return KANTO_PACK_ID;
+  if (typeof stage.id === 'string') {
+    if (stage.id.startsWith('kanto_')) return KANTO_PACK_ID;
+    if (stage.id.startsWith('dq_')) return DQ_HERO_PACK_ID;
   }
   return CLASSIC_PACK_ID;
 }
