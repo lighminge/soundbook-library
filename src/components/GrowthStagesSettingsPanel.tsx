@@ -98,6 +98,8 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
   const [draggingStageId, setDraggingStageId] = useState<string | null>(null);
   const [dragOverStageId, setDragOverStageId] = useState<string | null>(null);
   const justDraggedRef = useRef<boolean>(false);
+  const formSectionRef = useRef<HTMLFormElement | null>(null);
+  const [scrollToFormNonce, setScrollToFormNonce] = useState<number>(0);
 
   // 刪除與重置確認狀態
   const [pendingDeleteStage, setPendingDeleteStage] = useState<GrowthStage | null>(null);
@@ -128,6 +130,18 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
   useEffect(() => {
     setCurrentPage(1);
   }, [activeTierId, stageSearch, pageSize]);
+
+  // 開啟「新增 / 編輯成長階段」表單時，自動平滑捲動至修改表單位置，避免停留在下方清單
+  useEffect(() => {
+    if (!isFormOpen || scrollToFormNonce === 0) return;
+    const rafId = window.requestAnimationFrame(() => {
+      formSectionRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isFormOpen, scrollToFormNonce]);
 
   const indexedStages = useMemo(
     () => stages.map((stage, idx) => ({ stage, idx, lv: idx + 1 })),
@@ -360,6 +374,7 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
     setErrorMsg('');
     setSuccessMsg('');
     setIsFormOpen(true);
+    setScrollToFormNonce((n) => n + 1);
   };
 
   const openEditForm = (stage: GrowthStage) => {
@@ -373,6 +388,7 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
     setErrorMsg('');
     setSuccessMsg('');
     setIsFormOpen(true);
+    setScrollToFormNonce((n) => n + 1);
   };
 
   const closeForm = () => {
@@ -724,8 +740,9 @@ export const GrowthStagesSettingsPanel: React.FC<GrowthStagesSettingsPanelProps>
           {/* 新增 / 編輯成長階段表單 */}
           {isFormOpen && (
             <form
+              ref={formSectionRef}
               onSubmit={handleSaveStage}
-              className="rounded-2xl bg-[#FAF6EE] border-2 border-[#C8A882] p-5 space-y-5 shadow-md"
+              className="scroll-mt-24 rounded-2xl bg-[#FAF6EE] border-2 border-[#C8A882] p-5 space-y-5 shadow-md"
             >
               <div className="flex items-center justify-between border-b border-[#E5D6BC] pb-3">
                 <div className="flex items-center gap-2">
