@@ -48,6 +48,7 @@ import {
 import { AppUser, AudioItem, Category, CloudConfig, LoginLogRecord, LoginScreenConfig } from '../types';
 import { PaginationBar, dateInputToEndMs, dateInputToStartMs } from './PaginationBar';
 import { PlayStatisticsPanel } from './PlayStatisticsPanel';
+import { GrowthStagesSettingsPanel } from './GrowthStagesSettingsPanel';
 import {
   loadSystemUsers,
   saveSystemUser,
@@ -76,7 +77,7 @@ import { GAS_SCRIPT_CODE } from './CloudSettingsModal';
 const PROTECTED_ADMIN_ID = 'user_admin';
 const PROTECTED_ADMIN_USERNAME = 'admin';
 
-export type SystemSubTab = 'accounts' | 'loginScreen' | 'cloud' | 'statistics';
+export type SystemSubTab = 'accounts' | 'loginScreen' | 'cloud' | 'statistics' | 'growth';
 
 interface SystemManagementViewProps {
   currentUserId: string;
@@ -457,7 +458,7 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
                 系統管理
               </h2>
               <p className="text-xs sm:text-sm text-[#C8B29B] mt-0.5">
-                整合「帳號管理」、「系統登入畫面維護」與「雲端連線」功能，所有變更皆即時同步至雲端資料庫
+                整合「帳號管理」、「系統登入畫面維護」、「雲端連線」、「統計作業」與「成長階段設定」功能，所有變更皆即時同步至雲端資料庫
               </p>
             </div>
           </div>
@@ -523,6 +524,19 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
             >
               {getAnimatedGifIcon('BarChart', 'w-6 h-6')}
               <span>統計作業</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('growth')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeSubTab === 'growth'
+                  ? 'bg-[#8B5A2B] text-[#FFFDF9] shadow-md border border-[#D4A373]/40'
+                  : 'text-[#C8B29B] hover:text-white hover:bg-[#3A271C]'
+              }`}
+            >
+              {getAnimatedGifIcon('Sprout', 'w-6 h-6')}
+              <span>成長階段設定</span>
             </button>
           </div>
         </div>
@@ -2492,6 +2506,11 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
           </form>
         </div>
       )}
+
+      {/* ========================================================= */}
+      {/* 第五分頁：成長階段設定 */}
+      {/* ========================================================= */}
+      {activeSubTab === 'growth' && <GrowthStagesSettingsPanel users={users} />}
     </div>
   );
 };

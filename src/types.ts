@@ -121,6 +121,18 @@ export interface PlayLogRecord {
   playedAt: string; // ISO 8601 播放時間
 }
 
+export interface GrowthStage {
+  id: string; // e.g. "stage_1" or "stage_1730592000000"
+  name: string; // 階段名稱（例如：初綻嫩芽、靈動幼兔、書閣小貓）
+  minMinutes: number; // 達標所需累計播放分鐘數（例如：0、30、100、300）
+  icon: string; // 2D GIF 動圖代號（對應 500 款動圖，如 Sprout、Rabbit、Cat、Owl）
+  themeColor: string; // 階段代表色系（如 #2E5A44）
+  description: string; // 階段稱號或鼓勵語
+  order: number; // 備用排序序號
+  createdAt: string; // ISO 8601
+  updatedAt: string; // ISO 8601
+}
+
 export interface LoginScreenConfig {
   icon: string; // e.g., 'BookOpen' (對應 50 個圖示選項)
   title: string; // 登入畫面圖示下方的標題文字（預設：有聲書樓放映閣）

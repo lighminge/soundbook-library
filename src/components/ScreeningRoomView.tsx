@@ -74,7 +74,7 @@ import {
   sortSlidesBySegmentRange,
 } from '../utils/srtUtils';
 import { getAudioItemCallNumberMap } from '../utils/audioFileUtils';
-import { recordPlayLog } from '../services/playStatsService';
+import { emitLivePlaybackSeconds, recordPlayLog } from '../services/playStatsService';
 
 interface ScreeningRoomViewProps {
   categories: Category[];
@@ -541,10 +541,16 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
   // ==========================================
   // 播放統計：累計每首語音檔實際播放的秒數，於暫停 / 結束 / 切換曲目 / 離開頁面時寫入播放紀錄
   // ==========================================
-  const playAccumRef = useRef<{ item: AudioItem | null; seconds: number; lastTime: number | null }>({
+  const playAccumRef = useRef<{
+    item: AudioItem | null;
+    seconds: number;
+    lastTime: number | null;
+    lastEmitAt: number;
+  }>({
     item: null,
     seconds: 0,
     lastTime: null,
+    lastEmitAt: 0,
   });
 
   const flushPlayStats = () => {
@@ -554,6 +560,8 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
     }
     acc.seconds = 0;
     acc.lastTime = null;
+    acc.lastEmitAt = 0;
+    emitLivePlaybackSeconds(0);
   };
 
   const trackPlayProgress = (t: number, paused: boolean) => {
@@ -572,6 +580,20 @@ export const ScreeningRoomView: React.FC<ScreeningRoomViewProps> = ({
       // 只累計正常推進的播放（排除拖曳跳轉與循環重播造成的大幅跳動）
       if (delta > 0 && delta < 3) {
         acc.seconds += delta;
+        // 每累計滿 60 秒自動落盤一次，確保長時間連續收聽也能穩定寫入雲端與更新成長進度
+        if (acc.seconds >= 60) {
+          const toRecord = acc.seconds;
+          acc.seconds = 0;
+          acc.lastEmitAt = Date.now();
+          emitLivePlaybackSeconds(0);
+          recordPlayLog(acc.item, toRecord).catch(() => {});
+        } else {
+          const now = Date.now();
+          if (now - acc.lastEmitAt >= 1000) {
+            acc.lastEmitAt = now;
+            emitLivePlaybackSeconds(acc.seconds);
+          }
+        }
       }
     }
     acc.lastTime = t;

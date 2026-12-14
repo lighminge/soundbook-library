@@ -36,6 +36,7 @@ import { ScreeningRoomView } from './components/ScreeningRoomView';
 import { AudioLibraryView } from './components/AudioLibraryView';
 import { CatalogManagementView } from './components/CatalogManagementView';
 import { CloudSettingsModal } from './components/CloudSettingsModal';
+import { ListeningGrowthCompanion } from './components/ListeningGrowthCompanion';
 
 type NavTab = 'dashboard' | 'screening' | 'library' | 'catalog' | 'system';
 
@@ -1061,6 +1062,9 @@ export function App() {
         onClose={() => setIsCloudModalOpen(false)}
         onSaved={reloadAllData}
       />
+
+      {/* 帳號專屬左下角「聽讀成長 2D 動態精靈」（僅登入帳號顯示，訪客模式不顯示） */}
+      {!isGuest && <ListeningGrowthCompanion currentUser={currentUser} />}
 
       {/* 全系統所有頁面通用「回到頂部」浮動按鈕 */}
       <ScrollToTopButton />

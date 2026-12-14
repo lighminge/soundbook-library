@@ -7,6 +7,61 @@ const LOCAL_PLAY_LOGS_KEY = 'soundbook_play_logs_v1';
 const MAX_STORED_PLAY_LOGS = 5000; // 本機最多保留最近 5000 筆播放紀錄
 const MIN_RECORD_SECONDS = 1; // 少於 1 秒的播放不列入統計
 
+/** 當播放紀錄新增或清空時，通知畫面元件（例如左下角成長精靈）即時重新計算 */
+export const PLAY_LOGS_CHANGED_EVENT = 'soundbook-play-logs-changed';
+/** 當放映室正在即時播放時，每秒通知未落盤的即時累計秒數增量，讓左下角進度條即時流動 */
+export const PLAY_LIVE_SECONDS_EVENT = 'soundbook-play-live-seconds';
+
+export function emitLivePlaybackSeconds(unflushedSeconds: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(
+      new CustomEvent(PLAY_LIVE_SECONDS_EVENT, {
+        detail: { unflushedSeconds: Math.max(0, unflushedSeconds) },
+      })
+    );
+  } catch {
+    // ignore
+  }
+}
+
+function notifyPlayLogsChanged(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent(PLAY_LOGS_CHANGED_EVENT));
+  } catch {
+    // ignore
+  }
+}
+
+/** 計算指定帳號的累計播放秒數（比對 userId 或 username） */
+export function getUserTotalPlayedSeconds(
+  logs: PlayLogRecord[],
+  userId?: string,
+  username?: string
+): number {
+  const normId = (userId || '').trim();
+  const normUsername = (username || '').trim().toLowerCase();
+  if (!normId && !normUsername) return 0;
+
+  let total = 0;
+  for (const log of logs) {
+    if (!log) continue;
+    const matchId = normId && log.userId === normId;
+    const matchName =
+      normUsername &&
+      typeof log.username === 'string' &&
+      log.username.trim().toLowerCase() === normUsername;
+    if (matchId || matchName) {
+      const sec = Number(log.playedSeconds);
+      if (Number.isFinite(sec) && sec > 0) {
+        total += sec;
+      }
+    }
+  }
+  return total;
+}
+
 function readLocalPlayLogs(): PlayLogRecord[] {
   try {
     const raw = localStorage.getItem(LOCAL_PLAY_LOGS_KEY);
@@ -51,6 +106,7 @@ export async function recordPlayLog(
   };
 
   writeLocalPlayLogs([entry, ...readLocalPlayLogs()]);
+  notifyPlayLogsChanged();
 
   const db = getDbInstance();
   if (db) {
@@ -102,6 +158,7 @@ export async function clearAllPlayLogs(): Promise<void> {
   } catch {
     // ignore
   }
+  notifyPlayLogsChanged();
   const db = getDbInstance();
   if (db) {
     try {

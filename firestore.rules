@@ -69,6 +69,19 @@ rules_version = '2';
 //   - createdAt: string (required, immutable, ISO 8601 format, <= 64 chars) - Creation timestamp string
 //   - updatedAt: string (required, ISO 8601 format, <= 64 chars) - Last update timestamp string
 //
+// Collection: growthStages
+// Document ID: {stageId} (matches field `id`, e.g., "stage_1" or "stage_1730592000000")
+// Fields:
+//   - id: string (required, immutable, 1..120 chars, must equal stageId) - Unique growth stage identifier
+//   - name: string (required, 1..60 chars) - Growth stage display name
+//   - minMinutes: number (required, 0..1000000) - Cumulative listening minutes threshold
+//   - icon: string (required, 1..60 chars) - Stage icon identifier (e.g., "Sprout", "Rabbit")
+//   - themeColor: string (required, 1..30 chars) - Hex or CSS theme color (e.g., "#2E7D32")
+//   - description: string (required, 0..300 chars) - Stage title or encouragement message
+//   - order: number (required, 0..10000) - Secondary display sort order
+//   - createdAt: string (required, immutable, ISO 8601 format, <= 64 chars) - Creation timestamp string
+//   - updatedAt: string (required, ISO 8601 format, <= 64 chars) - Last update timestamp string
+//
 // Collection: audioChunks
 // Document ID: {chunkId} (matches field `id`, e.g., "{audioId}_chunk_0")
 // Fields:
@@ -383,6 +396,34 @@ service cloud.firestore {
         isValidDateString(data.updatedAt);
     }
 
+    // Validate GrowthStage (customizable listening growth stage) document schema and field bounds
+    function isValidGrowthStage(data, stageId) {
+      let fields = [
+        'id',
+        'name',
+        'minMinutes',
+        'icon',
+        'themeColor',
+        'description',
+        'order',
+        'createdAt',
+        'updatedAt'
+      ];
+
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.id is string && data.id == stageId &&
+        validStringLength('id', 1, 120) &&
+        validStringLength('name', 1, 60) &&
+        data.minMinutes is number && data.minMinutes >= 0 && data.minMinutes <= 1000000 &&
+        validStringLength('icon', 1, 60) &&
+        validStringLength('themeColor', 1, 30) &&
+        validStringLength('description', 0, 300) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        isValidDateString(data.createdAt) &&
+        isValidDateString(data.updatedAt);
+    }
+
     // Validate AudioChunk document schema and field bounds
     function isValidAudioChunk(data, chunkId) {
       let requiredFields = [
@@ -589,6 +630,15 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isValidAudioTag(request.resource.data, tagId);
       allow update: if isValidAudioTag(request.resource.data, tagId) &&
+                       areImmutableFieldsUnchanged(['id', 'createdAt']);
+      allow delete: if true;
+    }
+
+    // Listening Growth Stages (growthStages/{stageId}) - mirrors categories/audioTags permission model
+    match /growthStages/{stageId} {
+      allow read: if true;
+      allow create: if isValidGrowthStage(request.resource.data, stageId);
+      allow update: if isValidGrowthStage(request.resource.data, stageId) &&
                        areImmutableFieldsUnchanged(['id', 'createdAt']);
       allow delete: if true;
     }
